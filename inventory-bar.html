@@ -641,7 +641,10 @@
   .inv-dock .inv-send{pointer-events:auto; min-width:180px; box-shadow:0 6px 18px rgba(0,0,0,.45);}
   body{padding-bottom:64px;}
   p.inv-prog{margin:14px 0 0; text-align:center; font:400 .72rem 'IBM Plex Mono',monospace; color:var(--muted);}
-  </style>
+    /* iOS приближает страницу при фокусе на поле со шрифтом меньше 16px и потом сдвигает её вбок — шрифт полей 16px, горизонтальный сдвиг запрещён */
+  html,body{overflow-x:hidden; overflow-x:clip; max-width:100%;}
+  input,select,textarea{font-size:16px !important;}
+</style>
 </head>
 <body>
 <script>

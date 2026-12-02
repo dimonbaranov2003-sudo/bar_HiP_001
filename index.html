@@ -310,7 +310,9 @@
   var TOTAL_MS = 1200;        // единая длительность роста/сжатия кнопки — двигается ВСЁ разом, с этой же скоростью едет и текст
   var TEXT_FADE_MS = 240;     // сколько длится исчезновение текста в самом конце полёта
   var CLONE_FADE_MS = 380;    // при возврате: плавное растворение клона в настоящую (уже с узором) кнопку — без щелчка
-  var CARD_OPACITY = '0.86'; // должно совпадать с opacity у a.card в CSS
+  // Прозрачность кнопок берём из CSS, а не пишем числом: раньше тут было 0.86, а в стилях давно 1 —
+  // из-за этого после возврата с карты кнопки становились светлее барной карты, а потом «вдруг» темнели.
+  var CARD_OPACITY = (function(){ try{ var c=document.querySelector('a.card'); var o=c?getComputedStyle(c).opacity:''; return (o&&o!=='0')?o:'1'; }catch(e){ return '1'; } })();
   var OVERSCAN = 24;          // запас за края экрана — гарантирует идеальную заливку без шва по краю
   var FADE_OUT_MS = 480;      // при клике остальные кнопки гаснут быстро и разом — до того, как клон дорастёт до них
   var GROW_DELAY_MS = 200;     // клон трогается с места чуть позже, когда остальные уже почти погасли
@@ -1024,7 +1026,7 @@
 <script>
 (function(){
   // Содержимое главной — по центру видимой области (в Telegram снизу ещё лежит тулбар браузера).
-  var RESERVE_BOTTOM=96, MIN_TOP=16;
+  var RESERVE_BOTTOM=48, MIN_TOP=16;
   function center(){
     var w=document.querySelector('.wrap'); if(!w||document.body.classList.contains('ix-on')) return;
     var f=document.activeElement; if(f&&f.id==='ixSearch') return; // клавиатура меняет высоту — не двигаем
