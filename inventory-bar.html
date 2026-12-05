@@ -645,6 +645,50 @@
   html,body{overflow-x:hidden; overflow-x:clip; max-width:100%;}
   input,select,textarea{font-size:16px !important;}
 </style>
+<style id="nx-sv">
+  /* ===== сверка и пересчёт: те же плоские кнопки 40px, те же поля ===== */
+  #tools{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px;}
+  .tool-btn{display:block; width:100%; height:40px; padding:0 4px; border:1px solid var(--row-line); border-radius:6px; background:var(--field); color:var(--accent-ink); font:600 .86rem 'Manrope',system-ui,sans-serif; box-shadow:none; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:clip;}
+  .tool-btn:active{background:color-mix(in srgb, var(--accent) 16%, transparent);}
+  .tool-btn.main{background:var(--accent); border-color:transparent; color:var(--bg);}
+  .tool-btn:disabled{opacity:.45;}
+  .sv-status{margin:0 0 12px; font-size:.78rem; line-height:1.45; color:var(--muted);}
+  .sv-status button{padding:2px 0 2px 6px; background:none; border:0; color:var(--accent-ink); font:600 .78rem 'Manrope',system-ui,sans-serif; text-decoration:underline; text-underline-offset:2px;}
+  .item.has-sv, .item.rc-it{flex-wrap:wrap;}
+  .item.grp .sv{margin-top:8px;}
+  .cm{flex:0 0 100%; min-width:0;}
+  .item.grp .cm{margin-top:6px;}
+  .cm .cm-btn{margin:0; padding:2px 0;}
+  .cm .cm-in{display:block; width:100%; box-sizing:border-box;}
+  .cm [hidden]{display:none !important;}
+  .sv{flex:0 0 100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;}
+  .sv-b{height:40px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0 4px; border:1px solid var(--row-line); border-radius:6px; background:var(--field); color:var(--muted); min-width:0; box-shadow:none;}
+  .sv-b .l{font:600 .68rem/1.1 'Manrope',system-ui,sans-serif;}
+  .sv-b .v{max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 .84rem/1.1 'IBM Plex Mono',monospace; color:var(--ink);}
+  .sv-b.on{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent);}
+  .sv-b.on .l{color:var(--accent-ink);}
+  /* пересчёт */
+  #rcView[hidden]{display:none;}
+  .rc-mode .search, .rc-mode #pills, .rc-mode #tools, .rc-mode #svStatus, .rc-mode #list, .rc-mode #empty, .rc-mode #sendStock, .rc-mode #clearAll, .rc-mode #prog, .rc-mode .inv-dock{display:none !important;}
+  .rc-head{display:flex; align-items:center; gap:10px; margin:0 0 4px;}
+  .rc-head h2{margin:0; font-size:1.2rem; font-weight:700;}
+  .rc-sub{margin:0 0 12px; font-size:.8rem; line-height:1.45; color:var(--muted);}
+  .rc-doc{display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:0 0 14px;}
+  .rc-doc label{display:flex; flex-direction:column; gap:4px; min-width:0; font-size:.72rem; color:var(--muted);}
+  .rc-doc input, #rcQ{display:block; width:100%; height:40px; padding:0 10px; box-sizing:border-box; border:1px solid var(--row-line); border-radius:6px; background:var(--field); color:var(--ink); font-family:'Manrope',system-ui,sans-serif; font-weight:600; outline:none; -webkit-appearance:none; appearance:none; min-width:0;}
+  .rc-doc input:focus, #rcQ:focus{border-color:var(--accent);}
+  .rc-doc input::placeholder, #rcQ::placeholder{color:var(--muted); opacity:.7; font-weight:500;}
+  .rc-cnt{margin:12px 0 8px; font:400 .76rem 'IBM Plex Mono',monospace; color:var(--muted);}
+  .rc-it .sv-cap{font-size:.78rem; line-height:1.3; color:var(--muted);}
+  .rc-it .rc-note{flex:0 0 100%; width:100%; box-sizing:border-box;}
+  #rcRes{margin:8px calc(-1 * var(--bleed,16px)) 0;}
+  .rc-pick{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:40px; padding:6px var(--bleed,16px); text-align:left; border:0; border-bottom:1px solid var(--row-line); border-radius:0; background:var(--row); color:var(--ink); font:500 .9rem/1.25 'Manrope',system-ui,sans-serif; box-shadow:none;}
+  .rc-pick:active{background:color-mix(in srgb, var(--accent) 16%, transparent);}
+  .rc-pick .nm{min-width:0; overflow-wrap:anywhere;}
+  .rc-pick .pk{flex:0 0 auto; font:600 .72rem 'IBM Plex Mono',monospace; color:var(--muted);}
+  .rc-none{margin:8px 0 0; font-size:.8rem; color:var(--muted);}
+  .rc-act{display:grid; gap:8px; margin-top:16px;}
+</style>
 </head>
 <body>
 <script>
@@ -686,12 +730,27 @@
 </nav>
 </header>
 <main id="app">
+<div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
+<p class="sv-status" id="svStatus"></p>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
 <button class="send-stock" id="sendStock" type="button">Отправить в общие остатки</button>
 <button class="clear-all" id="clearAll" type="button">Очистить всё</button>
 <datalist id="ttk-names"></datalist>
 <p class="inv-prog" id="prog"></p>
+<section id="rcView" hidden>
+  <div class="rc-head"><h2>Пересчёт бара</h2></div>
+  <p class="rc-sub">По регламенту — до 15 позиций на выбор. Номер и дату с временем вписываешь сам.</p>
+  <div class="rc-doc">
+    <label>Номер документа<input id="rcNo" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"/></label>
+    <label>Дата и время<input id="rcDt" type="text" placeholder="06.12.2026 начало смены" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"/></label>
+  </div>
+  <div id="rcList"></div>
+  <p class="rc-cnt" id="rcCnt"></p>
+  <div id="rcAdd"><input id="rcQ" type="text" placeholder="Найти позицию и добавить" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"/><div id="rcRes"></div></div>
+  <div class="rc-act"><button class="tool-btn main" id="rcBuild" type="button">Собрать пересчёт</button><button class="tool-btn" id="rcBack" type="button">Назад к инвенте</button></div>
+  <button class="clear-all" id="rcClear" type="button">Очистить пересчёт</button>
+</section>
 </main>
 <div class="inv-dock"><button class="inv-send" id="send" type="button">Собрать бланк</button></div>
 <div class="inv-modal" id="modal" hidden><div class="inv-sheet" id="sheet"></div></div>
@@ -708,15 +767,17 @@
   var BLANK=[{"g":"ПРОЧЕЕ","cat":"bar","s":0,"req":false,"items":[{"c":"203723","n":"Разовый товар","u":"шт","r":9,"s":0,"sp":false},{"c":"2046822","n":"Разовый товар2","u":"шт","r":10,"s":0,"sp":false}]},{"g":"ТОВАРЫ БАР","cat":"bar","s":0,"req":true,"items":[{"c":"00995","n":"Варенье в асс","u":"кг","r":11,"s":0,"sp":true},{"c":"66165566","n":"Вино игристое б/а Абрау Лайт Зеро Абрау Дюрсо 0,75","u":"л","r":12,"s":0,"sp":false},{"c":"00979","n":"Горячий шоколад","u":"кг","r":13,"s":0,"sp":false},{"c":"2050450","n":"Дрип пакеты с кофе фильтр","u":"шт","r":14,"s":0,"sp":false},{"c":"02039","n":"Кокосовая стружка","u":"кг","r":15,"s":0,"sp":false},{"c":"00973","n":"Кофе в зернах","u":"кг","r":16,"s":0,"sp":false},{"c":"66164247","n":"Малина сухая","u":"кг","r":17,"s":0,"sp":false},{"c":"01591","n":"Основа для напитков Лимонная","u":"л","r":18,"s":0,"sp":false},{"c":"2049879","n":"Пенообразователь пищевой","u":"кг","r":19,"s":0,"sp":false},{"c":"02556","n":"Пюре Монин","u":"л","r":20,"s":0,"sp":true},{"c":"2050260","n":"Сироп Клавис в асс","u":"л","r":21,"s":0,"sp":true},{"c":"66164298","n":"Сироп Кордиал в асс","u":"л","r":22,"s":0,"sp":true},{"c":"01590","n":"Сироп Монин","u":"л","r":23,"s":0,"sp":true},{"c":"01749","n":"Сливки взбитые баллончик 180мл(уп250гр)","u":"л","r":24,"s":0,"sp":false}]},{"g":"Аперитив","cat":"strong","s":0,"req":true,"items":[{"c":"00833","n":"Аперитив Апероль/Люксардо","u":"л","r":25,"s":0,"sp":false},{"c":"00834","n":"Биттер Кампари/Люксардо","u":"л","r":26,"s":0,"sp":false}]},{"g":"Вермут","cat":"strong","s":0,"req":true,"items":[{"c":"20074","n":"Вермут в асс","u":"л","r":27,"s":0,"sp":true}]},{"g":"ВИНО","cat":"wine","s":0,"req":false,"items":[{"c":"2047805","n":"Вино под заказ в асс","u":"л","r":28,"s":0,"sp":false}]},{"g":"Вино Белое","cat":"wine","s":0,"req":true,"items":[{"c":"00798","n":"Вино бел. Алазанская Долина в асс 0,75","u":"л","r":29,"s":0,"sp":false},{"c":"00809","n":"Вино бел. Горули Мцване Шато Мухрани","u":"л","r":30,"s":0,"sp":false},{"c":"2048853","n":"Вино бел. Киси Дакишвили Фэмили Селекшн","u":"л","r":31,"s":0,"sp":false},{"c":"66164313","n":"Вино бел. Крахуна Мравали","u":"л","r":32,"s":0,"sp":false},{"c":"2050480","n":"Вино бел. Лефкадия","u":"л","r":33,"s":0,"sp":false},{"c":"2047902","n":"Вино бел. Мцване Квеври Вази","u":"л","r":34,"s":0,"sp":false},{"c":"2047032","n":"Вино бел. п/сл Киси Кончо и Ко/Гиоргоба/Ма Брели","u":"л","r":35,"s":0,"sp":false},{"c":"203440","n":"Вино бел. п/сл Твиши Гиоргоба/Марани","u":"л","r":36,"s":0,"sp":false},{"c":"2050452","n":"Вино бел. п/сух Пиросмани Телури Телиани Вели/Ма Брели","u":"л","r":37,"s":0,"sp":false},{"c":"2047686","n":"Вино бел. Пино Гриджо Чиело","u":"л","r":38,"s":0,"sp":false},{"c":"2050477","n":"Вино бел. Рислинг Локо Чимбали","u":"л","r":39,"s":0,"sp":false},{"c":"2049782","n":"Вино бел. Ркацители Бегасо Розе Квеври","u":"л","r":40,"s":0,"sp":false},{"c":"2049795","n":"Вино бел. Ркацители Коктебель","u":"л","r":41,"s":0,"sp":false},{"c":"203807","n":"Вино бел. Ркацители Резер(Квеври) Чотиашвили","u":"л","r":42,"s":0,"sp":false},{"c":"2050121","n":"Вино бел. Ркацители Шенда","u":"л","r":43,"s":0,"sp":false},{"c":"66165360","n":"Вино бел. Совиньон Блан Мартла","u":"л","r":44,"s":0,"sp":false},{"c":"202968","n":"Вино бел. сух. Кахури Киндзмараули Марани","u":"л","r":45,"s":0,"sp":false},{"c":"2050345","n":"Вино бел. сух. Кундза Квеври","u":"л","r":46,"s":0,"sp":false},{"c":"02549","n":"Вино бел. сух. Ркацители Квеври","u":"л","r":47,"s":0,"sp":false},{"c":"00799","n":"Вино бел. сух. Ркацители Палавани","u":"л","r":48,"s":0,"sp":false},{"c":"2050463","n":"Вино бел. сух. Хихви Нараклишвили","u":"л","r":49,"s":0,"sp":false},{"c":"01931","n":"Вино бел. сух. Цинандали Александрова","u":"л","r":50,"s":0,"sp":false},{"c":"203439","n":"Вино бел. сух. Цинандали Гиоргоба","u":"л","r":51,"s":0,"sp":false},{"c":"00800","n":"Вино бел. сух. Цинандали Палавани","u":"л","r":52,"s":0,"sp":false},{"c":"2048087","n":"Вино бел. сух. Цинандали/Ркацители Болеро (домашнее)","u":"л","r":53,"s":0,"sp":false},{"c":"2046944","n":"Вино бел. сух. Цоликаури Вайн Мэйкер","u":"л","r":58,"s":0,"sp":false},{"c":"66164315","n":"Вино бел. Хихви Совиньон","u":"л","r":59,"s":0,"sp":false}]},{"g":"Вино в керамике","cat":"wine","s":0,"req":true,"items":[{"c":"2047353","n":"Вино Алазанская долина в керамике","u":"л","r":60,"s":0,"sp":false},{"c":"01008","n":"Вино кр. п/сл Киндзмараули в керамике (ахашени)","u":"л","r":61,"s":0,"sp":false},{"c":"01009","n":"Вино кр. сух. Саперави в керамике","u":"л","r":62,"s":0,"sp":false}]},{"g":"Вино Десертное","cat":"wine","s":0,"req":true,"items":[{"c":"2050489","n":"Вино десертное Мускат белый Красного камня","u":"л","r":63,"s":0,"sp":false},{"c":"2046953","n":"Вино десертное Ркацители Вайн Мейкер","u":"л","r":64,"s":0,"sp":false},{"c":"2046950","n":"Вино десертное Саперави Вайн Мейкер","u":"л","r":65,"s":0,"sp":false},{"c":"2050493","n":"Граппа Коктебель резерв","u":"л","r":66,"s":0,"sp":false},{"c":"2049959","n":"Портвейн белый Коктебель","u":"л","r":67,"s":0,"sp":false},{"c":"2050487","n":"Херес Ореанда","u":"л","r":68,"s":0,"sp":false}]},{"g":"Вино Игристое","cat":"wine","s":0,"req":true,"items":[{"c":"2048843","n":"Вино игр. Карас Экстра Брют","u":"л","r":69,"s":0,"sp":false},{"c":"2049786","n":"Вино игр. Мартини Асти бел.  0,187л","u":"л","r":70,"s":0,"sp":false},{"c":"2047672","n":"Вино игр. Мартини Просекко","u":"л","r":71,"s":0,"sp":false},{"c":"2046942","n":"Вино игр. Маэстро/Астория Бадагони Брют","u":"л","r":72,"s":0,"sp":false},{"c":"2049420","n":"Вино игр. Просекко Вальвазоре","u":"л","r":73,"s":0,"sp":false},{"c":"01404","n":"Вино игр. Российское шампанское  в асс","u":"л","r":74,"s":0,"sp":false},{"c":"2046940","n":"Вино игр.п/сл Маэстро/Астория Бадагони Саперави кр","u":"л","r":75,"s":0,"sp":false}]},{"g":"Вино Красное","cat":"wine","s":0,"req":true,"items":[{"c":"00814","n":"Вино кр. Алазанская Долина в асс","u":"л","r":76,"s":0,"sp":false},{"c":"2050485","n":"Вино кр. Локо Чимбали Пино Минье","u":"л","r":77,"s":0,"sp":false},{"c":"203183","n":"Вино кр. Мукузани Гиоргоба","u":"л","r":78,"s":0,"sp":false},{"c":"2048861","n":"Вино кр. Оджалеши Бинехи Квеври","u":"л","r":79,"s":0,"sp":false},{"c":"66164319","n":"Вино кр. Оджалеши Каберне Фран","u":"л","r":80,"s":0,"sp":false},{"c":"66164770","n":"Вино кр. п/сл Киндзмараули Мравали/Ма Брели","u":"л","r":81,"s":0,"sp":false},{"c":"66164358","n":"Вино кр. Саперави квеври АВЕ","u":"л","r":82,"s":0,"sp":false},{"c":"00813","n":"Вино кр. Саперави Палавани","u":"л","r":83,"s":0,"sp":false},{"c":"204119","n":"Вино кр. Саперави Супериор Шато Мухрани","u":"л","r":84,"s":0,"sp":false},{"c":"2050469","n":"Вино кр. Саперави Телиани Велли","u":"л","r":85,"s":0,"sp":false},{"c":"2050122","n":"Вино кр. Саперави Шенда","u":"л","r":86,"s":0,"sp":false},{"c":"2050482","n":"Вино кр. Семисам Мерло-Каберне Совиньон","u":"л","r":87,"s":0,"sp":false},{"c":"2048096","n":"Вино кр. Тавквери Дугладзе","u":"л","r":88,"s":0,"sp":false},{"c":"42178612","n":"Вино кр. Тавквери Чотиашвили","u":"л","r":89,"s":0,"sp":false},{"c":"203679","n":"Вино кр. Хванчкара Гиоргоба","u":"л","r":90,"s":0,"sp":false},{"c":"00830","n":"Вино кр. Шавкапито Шато Мухрани","u":"л","r":91,"s":0,"sp":false},{"c":"00824","n":"Вино кр.п/сл Ахашени Бадагони/Асканели","u":"л","r":92,"s":0,"sp":false},{"c":"66165362","n":"Вино кр.п/сл Грузинское домашнее кувшин","u":"л","r":93,"s":0,"sp":false},{"c":"203993","n":"Вино кр.п/сл Киндзмараули Гиоргоба","u":"л","r":94,"s":0,"sp":false},{"c":"2050784","n":"Вино кр.п/сл Киндзмараули Иверия","u":"л","r":95,"s":0,"sp":false},{"c":"01965","n":"Вино кр.п/сл Киндзмараули Оригинал Марани","u":"л","r":96,"s":0,"sp":false},{"c":"00817","n":"Вино кр.п/сл Киндзмараули Палавани/ТеллиВелли","u":"л","r":97,"s":0,"sp":false},{"c":"2048085","n":"Вино кр.п/сл Саперави п/сл Бельбек/Хай Руф  (домашнее)","u":"л","r":98,"s":0,"sp":false},{"c":"01926","n":"Вино кр.п/сух Пиросмани Кв.Погреб/Гиоргоба","u":"л","r":99,"s":0,"sp":false},{"c":"66165361","n":"Вино кр.сух. Грузинское домашнее кувшин","u":"л","r":100,"s":0,"sp":false},{"c":"00822","n":"Вино кр.сух. Мукузани Бесини","u":"л","r":101,"s":0,"sp":false},{"c":"00816","n":"Вино кр.сух. Мукузани Палавани","u":"л","r":102,"s":0,"sp":false},{"c":"02570","n":"Вино кр.сух. Нестореули Александров","u":"л","r":107,"s":0,"sp":false},{"c":"2048086","n":"Вино кр.сух. Саперави Болеро/ХАЙ РУФ/Собер Баш кр (домашнее)","u":"л","r":108,"s":0,"sp":false},{"c":"203664","n":"Вино кр.сух. Саперави Гиоргоба","u":"л","r":109,"s":0,"sp":false},{"c":"2050346","n":"Вино кр.сух. Саперави Квеври Будешури","u":"л","r":110,"s":0,"sp":false},{"c":"2049789","n":"Вино кр.сух. Усахелоури ВайнМэйкер","u":"л","r":111,"s":0,"sp":false},{"c":"02540.","n":"Вино плодовое в асс. п/сл","u":"л","r":112,"s":0,"sp":false}]},{"g":"Вино Розовое","cat":"wine","s":0,"req":true,"items":[{"c":"2048855","n":"Вино роз.п/сух Саперави Розе Руставели","u":"л","r":113,"s":0,"sp":false}]},{"g":"Вино Российские","cat":"wine","s":0,"req":true,"items":[{"c":"66164321","n":"Вино бел. Вионье Каффа","u":"л","r":114,"s":0,"sp":false},{"c":"66164355","n":"Вино бел. Деликат Шато Тамань","u":"л","r":115,"s":0,"sp":false},{"c":"66164322","n":"Вино бел. Совиньон Блан Альма Велли","u":"л","r":116,"s":0,"sp":false},{"c":"66164324","n":"Вино бел. Траминер высокий берег","u":"л","r":117,"s":0,"sp":false},{"c":"66164323","n":"Вино бел. Шардоне Голубицкое","u":"л","r":118,"s":0,"sp":false},{"c":"66164331","n":"Вино кр. Вечерница Усадьба Дивноморское","u":"л","r":119,"s":0,"sp":false},{"c":"66164330","n":"Вино кр. Дисоно Каберне Совиньон","u":"л","r":120,"s":0,"sp":false},{"c":"66164332","n":"Вино кр. Шираз Альма Велли","u":"л","r":121,"s":0,"sp":false},{"c":"66164333","n":"Вино кр.Гравити Альма Велли","u":"л","r":122,"s":0,"sp":false}]},{"g":"Виски","cat":"strong","s":0,"req":true,"items":[{"c":"2049780","n":"Виски Гленфиддик 12 лет","u":"л","r":123,"s":0,"sp":false},{"c":"00850","n":"Виски Джек Дэниэлс","u":"л","r":124,"s":0,"sp":false},{"c":"66164847","n":"Виски Джимшер Цинандали 5*","u":"л","r":125,"s":0,"sp":false},{"c":"00849","n":"Виски Дюарс белая этикетка","u":"л","r":126,"s":0,"sp":false},{"c":"2048121","n":"Виски Дюарс Карибиан","u":"л","r":127,"s":0,"sp":false},{"c":"2049787","n":"Виски Синглтон 12 лет","u":"л","r":128,"s":0,"sp":false},{"c":"2049779","n":"Виски Талмор Дью","u":"л","r":129,"s":0,"sp":false},{"c":"66164907","n":"Виски Тилинг Смол Бэтч","u":"л","r":130,"s":0,"sp":false}]},{"g":"Водка","cat":"strong","s":0,"req":true,"items":[{"c":"2048372","n":"Водка Арбени/Анууш гранат/абрикос/шелковица/груша","u":"л","r":131,"s":0,"sp":false},{"c":"2050642","n":"Водка Белая Белуга Нобл","u":"л","r":132,"s":0,"sp":false},{"c":"2046958","n":"Водка Белая Березка","u":"л","r":133,"s":0,"sp":false},{"c":"2046979","n":"Водка Белая Березка Белый Налив","u":"л","r":134,"s":0,"sp":false},{"c":"66164342","n":"Водка Белая Березка Груша","u":"л","r":135,"s":0,"sp":false},{"c":"2046960","n":"Водка Белая Березка Золото","u":"л","r":136,"s":0,"sp":false},{"c":"66164343","n":"Водка Гастроном Купаж №1","u":"л","r":137,"s":0,"sp":false},{"c":"00842","n":"Водка Онегин","u":"л","r":138,"s":0,"sp":false},{"c":"203427","n":"Водка плодовая Анасеули/Асканели в асс","u":"л","r":139,"s":0,"sp":true},{"c":"2048881","n":"Водка Сибирский Экспресс","u":"л","r":140,"s":0,"sp":false},{"c":"2046956","n":"Водка Хаски","u":"л","r":141,"s":0,"sp":false},{"c":"00840","n":"Водка Царская оригинальная","u":"л","r":142,"s":0,"sp":false}]},{"g":"Джин","cat":"strong","s":0,"req":true,"items":[{"c":"203443","n":"Джин Барристер/Нива Дистиллери","u":"л","r":143,"s":0,"sp":false},{"c":"2047767","n":"Джин Бомбей Сапфир","u":"л","r":144,"s":0,"sp":false},{"c":"2049864","n":"Джин Брум","u":"л","r":145,"s":0,"sp":false},{"c":"66165169","n":"Джин Хопперс Лаванда","u":"л","r":146,"s":0,"sp":false},{"c":"66164420","n":"Джин Хопперс Мандарин и Розмарин","u":"л","r":147,"s":0,"sp":false}]},{"g":"Коньяк","cat":"strong","s":0,"req":true,"items":[{"c":"2048877","n":"Коньяк Ани 7* Арарат","u":"л","r":148,"s":0,"sp":false},{"c":"2049942","n":"Коньяк Арарат Априкот","u":"л","r":149,"s":0,"sp":false},{"c":"2048879","n":"Коньяк Ахтамар 10* Арарат","u":"л","r":150,"s":0,"sp":false},{"c":"66164339","n":"Коньяк Коктебель 11*","u":"л","r":151,"s":0,"sp":false},{"c":"66164338","n":"Коньяк Коктебель резерв 5*","u":"л","r":152,"s":0,"sp":false},{"c":"2049781","n":"Коньяк Руставели 5*","u":"л","r":153,"s":0,"sp":false},{"c":"01403","n":"Коньяк Сараджишвили VS","u":"л","r":154,"s":0,"sp":false}]},{"g":"Ликер","cat":"strong","s":0,"req":true,"items":[{"c":"00863","n":"Ликер Бейлиз","u":"л","r":155,"s":0,"sp":false},{"c":"66165170","n":"Ликер Гамбини в асс.","u":"л","r":156,"s":0,"sp":true},{"c":"2050491","n":"Ликер Гастроном купаж N9","u":"л","r":157,"s":0,"sp":false},{"c":"2050446","n":"Ликер Люксардо","u":"л","r":158,"s":0,"sp":false},{"c":"66164595","n":"Ликер Люксардо Абрикос","u":"л","r":159,"s":0,"sp":false},{"c":"66164594","n":"Ликер Люксардо Мараскино","u":"л","r":160,"s":0,"sp":false},{"c":"01610","n":"Ликер Трипл Сек","u":"л","r":165,"s":0,"sp":false}]},{"g":"Напитки б/а","cat":"soft","s":0,"req":true,"items":[{"c":"01807","n":"Вода Бон Аква л","u":"л","r":166,"s":0,"sp":false},{"c":"2047830","n":"Вода Боржоми ПЭТ 0,5","u":"шт","r":167,"s":0,"sp":false},{"c":"66165592","n":"Вода Боржоми стекло 0,33","u":"шт","r":168,"s":0,"sp":false},{"c":"00872","n":"Вода Боржоми стекло 0,5","u":"шт","r":169,"s":0,"sp":false},{"c":"2047801","n":"Вода Доусуз 0,85","u":"шт","r":170,"s":0,"sp":false},{"c":"204134","n":"Вода Саирме 0,5","u":"шт","r":171,"s":0,"sp":false},{"c":"01445","n":"Компот в асс","u":"шт","r":172,"s":0,"sp":true},{"c":"00868","n":"Лимонад Зедазени/Казбеги/Натахтари 0,5л","u":"шт","r":173,"s":0,"sp":false},{"c":"2049837","n":"Лимонад ПЭТ д/коктейлей","u":"л","r":174,"s":0,"sp":false},{"c":"00870","n":"Лимонады в асс. 250мл","u":"шт","r":175,"s":0,"sp":true},{"c":"203949","n":"Молоко для капучино","u":"л","r":176,"s":0,"sp":false},{"c":"2048267","n":"Молоко растительное в асс","u":"л","r":177,"s":0,"sp":true},{"c":"00869","n":"Морс в ассорт.","u":"л","r":178,"s":0,"sp":true},{"c":"00871","n":"Сок розлив в асс. л","u":"л","r":179,"s":0,"sp":true}]},{"g":"Настойка","cat":"strong","s":0,"req":true,"items":[{"c":"2049816","n":"Настойка Онегин","u":"л","r":180,"s":0,"sp":false},{"c":"00862","n":"Ягермейстер","u":"л","r":181,"s":0,"sp":false}]},{"g":"Пиво бутылочное","cat":"beer","s":0,"req":true,"items":[{"c":"2049450","n":"Пиво Алиспери Томат Эль3 0,5 бут","u":"шт","r":182,"s":0,"sp":false},{"c":"66165356","n":"Пиво Амбер Лагер 0,5 бут","u":"шт","r":183,"s":0,"sp":false},{"c":"2048575","n":"Пиво Атами ИПА б/а 0,33 бут","u":"шт","r":184,"s":0,"sp":false},{"c":"66165555","n":"Пиво Балтика 0 б/а 0,5 бут","u":"шт","r":185,"s":0,"sp":false},{"c":"00866","n":"Пиво Зедазени/Натахтари/Рагнар/Бичо светлое 0,5 бут","u":"шт","r":186,"s":0,"sp":false},{"c":"2049769","n":"Пиво Казбеги/Коникс/Брю Брюн темное 0,44 бут","u":"шт","r":187,"s":0,"sp":false},{"c":"66164505","n":"Пиво Клиави Сливовый Эль11 0,45 бут","u":"шт","r":188,"s":0,"sp":false},{"c":"2046972","n":"Пиво Крон Бланш Бьер б/а 0,45 бут","u":"шт","r":189,"s":0,"sp":false},{"c":"204314","n":"Пиво Тхили 0,5 бут","u":"шт","r":190,"s":0,"sp":false},{"c":"2050510","n":"Сидр Гранат 0,45 бут Фруктовый 8","u":"шт","r":191,"s":0,"sp":false},{"c":"2049184","n":"Сидр Мцване Тархун 0,45 бут Фруктовый 7","u":"шт","r":192,"s":0,"sp":false},{"c":"66165293","n":"Сидр Натели абрикосовый 0,5 бут","u":"шт","r":193,"s":0,"sp":false}]},{"g":"Пиво разливное","cat":"beer","s":0,"req":true,"items":[{"c":"2046898","n":"Пиво пшеничное/нефильтрованное в асс л","u":"л","r":194,"s":0,"sp":true},{"c":"02012","n":"Пиво светлое в асс л","u":"л","r":195,"s":0,"sp":true},{"c":"2046899","n":"Пиво темное в асс л","u":"л","r":196,"s":0,"sp":true}]},{"g":"Ром","cat":"strong","s":0,"req":true,"items":[{"c":"2049643","n":"Ром Барсело/Каладос Уайт","u":"л","r":197,"s":0,"sp":false},{"c":"2050504","n":"Ром Легендарио Ронсе","u":"л","r":198,"s":0,"sp":false},{"c":"2049642","n":"Ром Оакхарт Ориджинал","u":"л","r":199,"s":0,"sp":false},{"c":"2050503","n":"Ром Рон Каладос Дарк","u":"л","r":200,"s":0,"sp":false}]},{"g":"Текила","cat":"strong","s":0,"req":true,"items":[{"c":"2048886","n":"Текила Буэн Амиго Голд","u":"л","r":201,"s":0,"sp":false},{"c":"2048884","n":"Текила Буэн Амиго Сильвер","u":"л","r":202,"s":0,"sp":false},{"c":"66164798","n":"Текила Ольмека Сильвер","u":"л","r":203,"s":0,"sp":false}]},{"g":"Чача","cat":"strong","s":0,"req":true,"items":[{"c":"00846","n":"Чача Асканели золотая","u":"л","r":204,"s":0,"sp":false},{"c":"00845","n":"Чача Асканели платиновая","u":"л","r":205,"s":0,"sp":false},{"c":"00847","n":"Чача Гиоргоба","u":"л","r":206,"s":0,"sp":false},{"c":"01401","n":"Чача Гиоргоба Резерв","u":"л","r":207,"s":0,"sp":false},{"c":"202902","n":"Чача Мураз/Водка домашняя","u":"л","r":208,"s":0,"sp":false}]},{"g":"БАКАЛЕЯ","cat":"food","s":0,"req":true,"items":[{"c":"00009","n":"Мед цветочный","u":"кг","r":209,"s":0,"sp":false},{"c":"00013","n":"Сахар песок","u":"кг","r":210,"s":0,"sp":false},{"c":"00014","n":"Сахарная пудра","u":"кг","r":211,"s":0,"sp":false},{"c":"00015","n":"Соль","u":"кг","r":212,"s":0,"sp":false},{"c":"00020","n":"Чай пакетированный","u":"шт","r":213,"s":0,"sp":false}]},{"g":"БАКАЛЕЯ СПЕЦИИ","cat":"food","s":0,"req":true,"items":[{"c":"00049","n":"сп.гр.Сванская соль","u":"кг","r":214,"s":0,"sp":false}]},{"g":"СПЕЦИИ БАР","cat":"food","s":0,"req":true,"items":[{"c":"00041","n":"сп.Анис (Бадьян)","u":"кг","r":215,"s":0,"sp":false},{"c":"00042","n":"сп.Гвоздика","u":"кг","r":216,"s":0,"sp":false},{"c":"00044","n":"сп.Корица молотая","u":"кг","r":217,"s":0,"sp":false},{"c":"00043","n":"сп.Корица палки","u":"кг","r":218,"s":0,"sp":false}]},{"g":"ДЕСЕРТЫ С/М","cat":"food","s":0,"req":true,"items":[{"c":"00061","n":"Мороженое ванильное кг","u":"кг","r":219,"s":0,"sp":false},{"c":"00062","n":"Мороженое шоколадное кг","u":"кг","r":220,"s":0,"sp":false},{"c":"00063","n":"Сорбет малина","u":"кг","r":221,"s":0,"sp":false}]},{"g":"ЗАМОРОЗКА","cat":"food","s":0,"req":true,"items":[{"c":"00064","n":"Клубника с/м","u":"кг","r":222,"s":0,"sp":false},{"c":"01588","n":"Клюква с/м","u":"кг","r":227,"s":0,"sp":false},{"c":"01589","n":"Малина с/м","u":"кг","r":228,"s":0,"sp":false},{"c":"00066","n":"Облепиха с/м","u":"кг","r":229,"s":0,"sp":false},{"c":"01614","n":"Смородина с/м","u":"кг","r":230,"s":0,"sp":false}]},{"g":"МОЛОЧНЫЕ ПРОДУКТЫ","cat":"bar","s":0,"req":true,"items":[{"c":"01586","n":"Сливки 11%","u":"л","r":231,"s":0,"sp":false}]},{"g":"ОВОЩИ ЗЕЛЕНЬ","cat":"food","s":0,"req":true,"items":[{"c":"00127","n":"Базилик зеленый\\красный св","u":"кг","r":232,"s":0,"sp":false},{"c":"00128","n":"Кинза св","u":"кг","r":233,"s":0,"sp":false},{"c":"00130","n":"Мята св","u":"кг","r":234,"s":0,"sp":false},{"c":"00132","n":"Розмарин св","u":"кг","r":235,"s":0,"sp":false},{"c":"00135","n":"Тимьян/Чабрец св","u":"кг","r":236,"s":0,"sp":false}]},{"g":"ОВОЩИ ФРУКТЫ","cat":"food","s":0,"req":true,"items":[{"c":"00729","n":"Ананасы","u":"кг","r":237,"s":0,"sp":false},{"c":"00093","n":"Апельсины","u":"кг","r":238,"s":0,"sp":false},{"c":"00096","n":"Виноград","u":"кг","r":239,"s":0,"sp":false},{"c":"00097","n":"Гранаты","u":"кг","r":240,"s":0,"sp":false},{"c":"00098","n":"Грейпфруты","u":"кг","r":241,"s":0,"sp":false},{"c":"00317","n":"Груша","u":"кг","r":242,"s":0,"sp":false},{"c":"00103","n":"Имбирь корень","u":"кг","r":243,"s":0,"sp":false},{"c":"00731","n":"Киви","u":"кг","r":244,"s":0,"sp":false},{"c":"00105","n":"Лаймы","u":"кг","r":245,"s":0,"sp":false},{"c":"00106","n":"Лимоны","u":"кг","r":246,"s":0,"sp":false},{"c":"00108","n":"Морковь св","u":"кг","r":247,"s":0,"sp":false},{"c":"00109","n":"Огурцы св","u":"кг","r":248,"s":0,"sp":false},{"c":"00124","n":"Яблоки","u":"кг","r":249,"s":0,"sp":false}]},{"g":"СОУСА","cat":"bar","s":0,"req":true,"items":[{"c":"00152","n":"Соус Наршараб л","u":"л","r":250,"s":0,"sp":false}]},{"g":"П/Ф бар чайная карта","cat":"pf","s":1,"req":true,"items":[{"c":"66165269","n":"ЧК Ананасы п/ф","u":"кг","r":9,"s":1,"sp":false},{"c":"66165255","n":"ЧК Апельсины п/ф","u":"кг","r":10,"s":1,"sp":false},{"c":"66165256","n":"ЧК Базилик зеленый/красный п/ф","u":"кг","r":11,"s":1,"sp":false},{"c":"66165272","n":"ЧК Виноград п/ф","u":"кг","r":12,"s":1,"sp":false},{"c":"66165261","n":"ЧК Грейпфруты п/ф","u":"кг","r":13,"s":1,"sp":false},{"c":"66165267","n":"ЧК Груша п/ф","u":"кг","r":14,"s":1,"sp":false},{"c":"66165260","n":"ЧК Имбирь корень п/ф","u":"кг","r":15,"s":1,"sp":false},{"c":"66165263","n":"ЧК Киви п/ф","u":"кг","r":16,"s":1,"sp":false},{"c":"66165265","n":"ЧК Клубника с/м п/ф","u":"кг","r":17,"s":1,"sp":false},{"c":"66165258","n":"ЧК Клюква с/м п/ф","u":"кг","r":18,"s":1,"sp":false},{"c":"66165257","n":"ЧК Лаймы п/ф","u":"кг","r":19,"s":1,"sp":false},{"c":"66165253","n":"ЧК Лимоны п/ф","u":"кг","r":20,"s":1,"sp":false},{"c":"66165271","n":"ЧК Малина с/м п/ф","u":"кг","r":21,"s":1,"sp":false},{"c":"66165254","n":"ЧК Мед п/ф","u":"кг","r":22,"s":1,"sp":false},{"c":"66165275","n":"ЧК Морковь п/ф","u":"кг","r":23,"s":1,"sp":false},{"c":"66165262","n":"ЧК Мята св п/ф","u":"кг","r":24,"s":1,"sp":false},{"c":"66165274","n":"ЧК Наршараб п/ф","u":"кг","r":25,"s":1,"sp":false},{"c":"66165268","n":"ЧК Облепиха с/м п/ф","u":"кг","r":26,"s":1,"sp":false},{"c":"66165273","n":"ЧК Огурцы св п/ф","u":"кг","r":27,"s":1,"sp":false},{"c":"66165266","n":"ЧК Розмарин п/ф","u":"кг","r":28,"s":1,"sp":false},{"c":"66165264","n":"ЧК Смородина с/м п/ф","u":"кг","r":29,"s":1,"sp":false},{"c":"66165259","n":"ЧК Тимьян/Чабрец п/ф","u":"кг","r":30,"s":1,"sp":false},{"c":"66165252","n":"ЧК Яблоки п/ф","u":"кг","r":31,"s":1,"sp":false}]}], TTK=["Алое","Алоэ (на весах, без джигера)","Ананас","Ананас п/ф","Анис звёздочки","Апельсин","Апельсин (кольца)","Апельсиновые чипсы ПФ","Апельсиновый сок","Аперитив Апероль/Люксардо","Базилик зелёный","Буэн Амиго Сильвер","Варенье с шишками и кедровым орехом","Вермут","Вермут россо","Взбитые сливки","Виноград","Вишневый сок","Водка Арбени/Ануш","Газ-вода","Гвоздика","Гранат очищ. ПФ (на доску)","Гранат очищ. ПФ (украшение)","Гранат ядра","Грейпфрут","Грейпфрут (четвертинка слайса на доску)","Груша","Груша (украшение)","Джин Барристер/Нива","Джин Хопперс Мандарин и Розмарин","Джус-боллы Йогурт","Джус-боллы Клубника","Зеленый Базилик","Зеленый базик","Имбирь","Имбирь корень","Итого премикса","Кардамон","Киви","Кинза зачищ. ПФ (украшение)","Клубника С/з","Клубника с/м","Клюква","Клюква с/м","Кокосовая стружка","Кокосовый сироп","Корица","Корица палки","Лайм","Ликёр Люксардо","Ликёр Трипл Сек","Лимон","Лимон (украшение)","Лимонад 7up (в бокал)","Лимонад ПЭТ д/коктейлей (кола)","Лимонная основа","Липа с мятой ( Летняя беседа)","Малина с/м","Мед","Медовый сироп","Медовый сироп /мед","Молоко","Молоко 3,2%","Морс","Мускатный орех тёртый","Мята","Мята зачищ. ПФ (украшение)","Мята с/в","Мята св","Мята св. (украшение)","Мёд","Мёд цветочный ( в чайник )","Наршараб (соус)/мл","Наршараб микс ПФ","Облепиха","Облепиха с/м","Огурец","Огурец св. (пробить в блендере)","Пенообразователь","Пенообразователь пищевой (в шейкер)","Пюре Груша","Пюре Клубника-Фейхоа","Пюре Малина","Пюре Манго","Пюре Манго-Маракуйа","Пюре Маракуя","Пюре Черника - лаванда","Пюре дыни","Пюре манго- маракуйя","Ревень пюре","Розмарин","Ром Барсело/Каладос Уайт","Российское шампанское","Сахар","Сахар ( Добавляем если не сладкий)","Сахарный сироп","Сахарный сироп (если пюре не сладкое)/Сахар","Сахарный сироп /Сахар","Сахарный сироп ПФ","Сироп Spice Bazar","Сироп Алыча (Монин)","Сироп Бузина","Сироп Клубника","Сироп Монин гранатовый","Сироп Монин имбирный","Сироп Роза","Сироп карамель","Сироп маракуйя","Сироп маракуя","Сироп шиповника","Смородина","Смородина с/м","Сок грейпфрут","Сок розлив в асс. (отдельно)","Сорбет Малина","Тоник (лимонад ПЭТ д/коктейлей)","Украшение","Хаски","Чабрец","Чай Асамуши сенча","Чай Ассам","Чай Брусничный лист","Чай Голубая маття","Чай Гречишный","Чай Для настроения и концентрации (умники и ум)","Чай Для настроя и концентрации чай ( умники и ум)","Чай Иван чай","Чай Иван-чай","Чай Китайская Роза","Чай Красная маття","Чай Лаванда","Чай Липа с мятой ( Летняя беседа)","Чай Личи хун ча","Чай Масала","Чай Моли хуа ча","Чай Релакс","Чай Ройбос","Чай Саган Дайля","Чай Саган дайля","Чай Таежный","Чай Тайский синий","Чай Тайский синий чай","Чай Улун Медовая дыня","Чай Хвоя","Чай Хризантема","Чай Чень Нянь пуэр 10 лет","Чай Эрл грей","Чай Ягодный","ЧайЧень Нянь пуэр 10 лет","Чача Асканели платиновая","Чача Мураз/водка домашняя","Шарик мороженного сливочное","Шафран (в чайник)","Шейкер","Яблоки (слайсы на доску)","Яблоко","Яблочный сок"], DATE='30.11.2026';
   var KEY='invbar:v1', HKEY='invbar:hist', MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', TPL='bar-blank-template.xlsx';
   var CATCOL={strong:'#C88A4E',wine:'#B5495B',beer:'#E0A458',soft:'#8FB7D4',bar:'#B889B8',food:'#7FB08A',pf:'#C27C4A'};
-  var S={v:{},split:{},ts:0};
+  var S={v:{},split:{},src:{},cm:{},ts:0};
   try{ var raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+  if(!S.src) S.src={};
+  if(!S.cm) S.cm={};
   function hist(){ try{ return JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){ return []; } }
   function snapshot(){
     if(!Object.keys(S.v).length&&!Object.keys(S.split).length) return;
     try{ var h=hist(); h.push({ts:Date.now(),date:DATE,v:S.v,split:S.split}); localStorage.setItem(HKEY,JSON.stringify(h.slice(-6))); }catch(e){}
   }
-  if(S.ts&&Date.now()-S.ts>14*86400000){ snapshot(); S={v:{},split:{},ts:0}; } // новая инвента: старое уходит в архив
-  function save(){ S.ts=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify({v:S.v,split:S.split,ts:S.ts})); }catch(e){} }
+  if(S.ts&&Date.now()-S.ts>14*86400000){ snapshot(); S={v:{},split:{},src:{},cm:{},ts:0}; } // новая инвента: старое уходит в архив
+  function save(){ S.ts=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify({v:S.v,split:S.split,src:S.src,cm:S.cm,ts:S.ts})); }catch(e){} }
   function $(id){ return document.getElementById(id); }
   function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
   function norm(s){ return (s||'').toLowerCase().replace(/ё/g,'е'); }
@@ -756,6 +817,47 @@
     return parse(S.v[it.c]);
   }
   function has(it){ return itemVal(it)!==null; }
+
+  // ---------- сверка из iiko: что считает программа по каждой позиции ----------
+  var SVKEY='invbar:sverka', SV=null;
+  try{ SV=JSON.parse(localStorage.getItem(SVKEY)||'null'); if(!SV||!SV.items) SV=null; }catch(e){ SV=null; }
+  function ncode(c){ return String(c).trim().replace(/[.\s]+$/,'').replace(/^0+(?=.)/,''); }
+  function svOf(it){ return SV?(SV.items[ncode(it.c)]||null):null; }
+  function avgOf(t,s){ return t===null?null:Math.round((t+s)/2*1000)/1000; }
+  // что уйдёт в общие остатки по этой позиции
+  function chosen(it){
+    var d=svOf(it), t=itemVal(it), m=S.src[it.c]||'fact';
+    if(!d||m==='fact') return {v:t,m:'fact'};
+    if(m==='sv') return {v:d.c,m:'sv'};
+    return {v:avgOf(t,d.c),m:'avg'};
+  }
+  var svEls={};
+  function svAttach(row,it){
+    delete svEls[it.c]; var d=svOf(it); if(!d) return;
+    row.classList.add('has-sv');
+    var box=el('div','sv'), btns={};
+    [['fact','Факт'],['sv','Сверка'],['avg','Среднее']].forEach(function(m){
+      var b=el('button','sv-b'); b.type='button'; b.appendChild(el('span','l',m[1])); var v=el('span','v','—'); b.appendChild(v);
+      btns[m[0]]=[b,v];
+      b.addEventListener('click',function(){ S.src[it.c]=m[0]; save(); upd(); });
+      box.appendChild(b);
+    });
+    function upd(){
+      var t=itemVal(it), cur=S.src[it.c]||'fact', av=avgOf(t,d.c);
+      btns.fact[1].textContent=t===null?'—':fmt(t); btns.sv[1].textContent=fmt(d.c); btns.avg[1].textContent=av===null?'—':fmt(av);
+      Object.keys(btns).forEach(function(k){ btns[k][0].classList.toggle('on',k===cur); btns[k][0].setAttribute('aria-pressed',k===cur?'true':'false'); });
+    }
+    svEls[it.c]=upd; upd(); row.appendChild(box);
+    var cw=el('div','cm'), cb=el('button','split-btn cm-btn','+ Комментарий'), ci=el('input','sub-n cm-in');
+    cb.type='button'; ci.type='text'; ci.placeholder='Комментарий: почему так могло получиться'; ci.setAttribute('autocomplete','off'); ci.value=S.cm[it.c]||'';
+    function cshow(){ var o=!!(ci.value.trim())||cw.classList.contains('open'); ci.hidden=!o; cb.hidden=o; }
+    cb.addEventListener('click',function(){ cw.classList.add('open'); cshow(); ci.focus(); });
+    ci.addEventListener('input',function(){ S.cm[it.c]=ci.value; save(); });
+    ci.addEventListener('blur',function(){ if(!ci.value.trim()) cw.classList.remove('open'); cshow(); });
+    ci.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ci.blur(); } });
+    cw.appendChild(cb); cw.appendChild(ci); cshow(); row.appendChild(cw);
+  }
+  function svUpdAll(){ for(var k in svEls) svEls[k](); }
   var dl=$('ttk-names'); TTK.forEach(function(n){ var o=document.createElement('option'); o.value=n; dl.appendChild(o); });
 
   // ---------- окна ----------
@@ -781,6 +883,7 @@
     function sx(){ var p=parse(inp.value); ex.textContent=(isExpr(inp.value)&&p!==null)?pretty(inp.value)+' = '+fmt(p)+' '+it.u:''; inp.classList.toggle('has',p!==null); }
     sx();
     inp.addEventListener('input',function(){ S.v[it.c]=inp.value; sx(); save(); refresh(); });
+    svAttach(row,it);
     return row;
   }
   function subRow(it,r,draw,upd){
@@ -801,7 +904,7 @@
     var row=el('div','item grp'); row.setAttribute('data-c',it.c);
     var head=el('div','grp-head'), main=el('div','it-main'), info=el('span','it-expr'), tot=el('div','fld2 tot'), tv=el('span','tot-v','—');
     main.appendChild(el('span','it-name',it.n)); main.appendChild(info); tot.appendChild(tv); tot.appendChild(el('span','u',it.u));
-    head.appendChild(main); head.appendChild(tot); row.appendChild(head);
+    head.appendChild(main); head.appendChild(tot); row.appendChild(head); svAttach(row,it);
     var subs=el('div','subs'); row.appendChild(subs);
     function upd(){ var v=itemVal(it), a=S.split[it.c]; tv.textContent=v===null?'—':fmt(v); info.textContent='заполнено '+a.filter(function(r){ return parse(r.v)!==null; }).length+' из '+a.length; }
     function draw(){ subs.innerHTML=''; S.split[it.c].forEach(function(r){ subs.appendChild(subRow(it,r,draw,upd)); }); }
@@ -829,6 +932,7 @@
   function refresh(){
     var req=ALL.filter(function(i){ return i.req; }), f=req.filter(has).length; $('prog').textContent='Заполнено '+f+' из '+req.length;
     secs.forEach(function(sc){ sc.n.textContent=sc.items.filter(has).length+'/'+sc.items.length; });
+    svUpdAll();
   }
   function apply(){
     var t=norm($('q').value).split(/\s+/).filter(Boolean), any=false;
@@ -868,13 +972,13 @@
   function loadLib(){ if(window.ExcelJS) return Promise.resolve(); if(libP) return libP;
     libP=new Promise(function(ok,no){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=ok; s.onerror=function(){ libP=null; no(new Error('lib')); }; document.head.appendChild(s); }); return libP; }
   function loadTpl(){ if(tplP) return tplP; tplP=fetch(TPL).then(function(r){ if(!r.ok) throw new Error('tpl'); return r.arrayBuffer(); }).catch(function(e){ tplP=null; throw e; }); return tplP; }
-  setTimeout(function(){ loadLib().catch(function(){}); loadTpl().catch(function(){}); },1500);
+  setTimeout(function(){ loadLib().catch(function(){}); loadTpl().catch(function(){}); loadRcTpl().catch(function(){}); loadXl().catch(function(){}); },1500);
   var d=new Date(); function pad(n){ return (n<10?'0':'')+n; }
   var iso=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   function tsv(){
     var out=['Инвента бар, бланк на '+DATE,''];
     BLANK.forEach(function(g){ var lines=[];
-      g.items.forEach(function(it){ var v=itemVal(it); if(v===null) return; lines.push(it.c+'\t'+it.n+'\t'+fmt(v)+'\t'+it.u);
+      g.items.forEach(function(it){ var v=itemVal(it); if(v===null) return; lines.push(it.c+'\t'+it.n+'\t'+fmt(v)+'\t'+it.u+((S.cm[it.c]||'').trim()&&svOf(it)?'\t'+S.cm[it.c].trim():''));
         (S.split[it.c]||[]).forEach(function(r){ var p=parse(r.v); if(p!==null) lines.push('\t   '+(r.n||'без названия')+'\t'+fmt(p)+'\t'+it.u); }); });
       if(lines.length){ out.push('['+g.g+']'); out=out.concat(lines); out.push(''); } });
     return out.join('\n');
@@ -889,22 +993,25 @@
     await loadLib(); var buf=await loadTpl(); var wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
     var wss=[wb.getWorksheet('Товары')||wb.worksheets[0], wb.getWorksheet('Блюда,Заготовки')||wb.worksheets[1]];
     ALL.forEach(function(it){
-      var v=itemVal(it); if(v===null) return; var ws=wss[it.s]; ws.getCell('G'+it.r).value=v;
+      var ws=wss[it.s], cm=(S.cm[it.c]||'').trim();
+      if(cm&&svOf(it)){ ws.getCell('I'+it.r).value=cm; var ln=Math.ceil(cm.length/40); if(ln>1){ var rw=ws.getRow(it.r); rw.height=Math.max(rw.height||12.75,ln*11); } }
+      var v=itemVal(it); if(v===null) return; ws.getCell('G'+it.r).value=v;
       var sp=S.split[it.c];
       if(sp){ var note=sp.filter(function(r){ return parse(r.v)!==null; }).map(function(r){ return (r.n||'без названия')+' '+fmt(parse(r.v)); }).join('; '); if(note) ws.getCell('H'+it.r).value=note; }
     });
     var out=await wb.xlsx.writeBuffer(); return new File([out],'Инвента_бар_'+iso+'.xlsx',{type:MIME});
   }
-  function ready(){
+  function ready(f,copyFn,title,dlLabel){
+    if(f) file=f; copyFn=copyFn||tsv;
     var canShare=(typeof navigator.share==='function');
-    openM('<h3>Бланк готов</h3><p></p>'+(canShare?'<button class="main" id="m-share">Поделиться / сохранить в Файлы</button>':'')+'<button class="'+(canShare?'':'main')+'" id="m-dl">Открыть бланк</button><button id="m-copy">Скопировать список (код, название, количество)</button><p class="hint" id="m-hint">Если бланк открылся просмотром: значок «Поделиться» внизу браузера → «Сохранить в Файлы».</p><button id="m-x">Закрыть</button>');
-    sheet.querySelector('p').textContent=file.name;
+    openM('<h3></h3><p></p>'+(canShare?'<button class="main" id="m-share">Поделиться / сохранить в Файлы</button>':'')+'<button class="'+(canShare?'':'main')+'" id="m-dl">Открыть бланк</button><button id="m-copy">Скопировать список (код, название, количество)</button><p class="hint" id="m-hint">Если бланк открылся просмотром: значок «Поделиться» внизу браузера → «Сохранить в Файлы».</p><button id="m-x">Закрыть</button>');
+    sheet.querySelector('h3').textContent=title||'Бланк готов'; sheet.querySelector('p').textContent=file.name; if(dlLabel) $('m-dl').textContent=dlLabel;
     if(canShare) $('m-share').onclick=function(){
       function fail(e){ if(e&&e.name==='AbortError') return; $('m-hint').textContent='Браузер не дал поделиться файлом. Нажми «Открыть бланк», затем значок «Поделиться» внизу браузера → «Сохранить в Файлы».'; }
       try{ navigator.share({files:[file]}).catch(fail); }catch(e){ fail(e); }
     };
     $('m-dl').onclick=function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=file.name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); },60000); };
-    $('m-copy').onclick=function(){ copyText(tsv(),this); }; $('m-x').onclick=closeM;
+    $('m-copy').onclick=function(){ copyText(copyFn(),this); }; $('m-x').onclick=closeM;
   }
   function go(){
     openM('<h3>Собираю бланк…</h3><p>Заполняю бланк из iiko вашими остатками.</p>');
@@ -923,8 +1030,8 @@
   function baseline(){
     var items={}, o=0;
     ALL.forEach(function(it){
-      var v=itemVal(it); if(v===null) return; var x={n:it.n,u:it.u,g:it.g,cat:it.cat,o:o++,q:v}, sp=S.split[it.c];
-      if(sp) x.sub=sp.filter(function(r){ return parse(r.v)!==null; }).map(function(r){ return {n:(r.n||'без названия').trim(),q:parse(r.v)}; });
+      var ch=chosen(it), v=ch.v; if(v===null) return; var x={n:it.n,u:it.u,g:it.g,cat:it.cat,o:o++,q:v}, sp=S.split[it.c];
+      if(sp&&ch.m==='fact') x.sub=sp.filter(function(r){ return parse(r.v)!==null; }).map(function(r){ return {n:(r.n||'без названия').trim(),q:parse(r.v)}; });
       items[it.c]=x;
     });
     return {date:DATE.split('.').reverse().join('-'), at:new Date().toISOString(), items:items};
@@ -932,8 +1039,8 @@
   $('sendStock').addEventListener('click',function(){
     if(!window.HIP){ openM('<h3>Нет модуля</h3><p>Файл core.js не найден рядом со страницами.</p><button class="main" id="m-x">Закрыть</button>'); $('m-x').onclick=closeM; return; }
     if(!HIP.isAdmin()){ HIP.adminDialog(function(){ $('sendStock').click(); }); return; }
-    var n=ALL.filter(has).length;
-    confirmM('Отправить в общие остатки?','Позиций с количеством: '+n+'. Текущие общие остатки будут заменены остатками этой инвенты ('+DATE+'). Старые сохранятся в истории.','Отправить',function(){
+    var n=0, nsv=0, navg=0; ALL.forEach(function(it){ var c=chosen(it); if(c.v===null) return; n++; if(c.m==='sv') nsv++; if(c.m==='avg') navg++; });
+    confirmM('Отправить в общие остатки?','Позиций с количеством: '+n+(nsv||navg?' (по сверке: '+nsv+', среднее: '+navg+')':'')+'. Текущие общие остатки будут заменены остатками этой инвенты ('+DATE+'). Старые сохранятся в истории.','Отправить',function(){
       openM('<h3>Отправляю…</h3><p>Сохраняю остатки в общие данные.</p>');
       HIP.update(function(st){
         if(st.baseline) st.history=(st.history||[]).concat([{baseline:st.baseline,supplies:st.supplies||[],deductions:st.deductions||[],corrections:st.corrections||[]}]).slice(-3);
@@ -945,6 +1052,163 @@
       });
     });
   });
+  // ---------- загрузка сверки (xls/xlsx из iiko «Сличительная ведомость») ----------
+  var XLURL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', xlP=null;
+  function loadXl(){ if(window.XLSX) return Promise.resolve(); if(xlP) return xlP;
+    xlP=new Promise(function(ok,no){ var s=document.createElement('script'); s.src=XLURL; s.onload=ok; s.onerror=function(){ xlP=null; no(new Error('lib')); }; document.head.appendChild(s); }); return xlP; }
+  function cellTxt(v){ return (v===undefined||v===null)?'':String(v).trim(); }
+  function numOf(v){ if(typeof v==='number') return isFinite(v)?v:null; var n=parseFloat(cellTxt(v).replace(/\s/g,'').replace(',','.')); return isFinite(n)?n:null; }
+  function r3(n){ return Math.round(n*1000)/1000; }
+  function dmy(v){ if(typeof v==='number'&&v>20000){ var dd=new Date(Math.round((v-25569)*86400000)); return pad(dd.getUTCDate())+'.'+pad(dd.getUTCMonth()+1)+'.'+dd.getUTCFullYear(); } return cellTxt(v); }
+  function parseSverka(buf){
+    var wb=XLSX.read(buf,{type:'array'}), ws=wb.Sheets[wb.SheetNames[0]];
+    if(!ws) throw new Error('format');
+    var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true});
+    var hr=-1;
+    for(var i=0;i<rows.length&&hr<0;i++){ var tx=rows[i].map(cellTxt); if(tx.indexOf('Код')>-1&&tx.indexOf('Наименование')>-1) hr=i; }
+    if(hr<0) throw new Error('format');
+    var h=rows[hr].map(cellTxt), sub=(rows[hr+1]||[]).map(cellTxt);
+    function at(prefix){ for(var j=0;j<h.length;j++) if(h[j].indexOf(prefix)===0) return j; return -1; }
+    var cName=h.indexOf('Наименование'), cCode=h.indexOf('Код'), cUnit=h.indexOf('Ед. изм.'), cF=at('Остатки фактические'), cC=at('Остатки расчетные');
+    if(cF<0||cC<0) throw new Error('format');
+    function qty(c){ for(var j=c;j<c+4&&j<sub.length;j++) if(sub[j]==='Кол-во') return j; return c; }
+    cF=qty(cF); cC=qty(cC);
+    function meta(label){ for(var i=0;i<hr;i++) for(var j=0;j<rows[i].length;j++) if(cellTxt(rows[i][j])===label){ for(var k=i+1;k<=i+3&&k<hr;k++){ var v=rows[k][j]; if(cellTxt(v)!=='') return v; } } return ''; }
+    var items={}, n=0;
+    for(var r=hr+1;r<rows.length;r++){
+      var row=rows[r], code=cellTxt(row[cCode]), name=cellTxt(row[cName]); if(!code||!name||code==='Код'||name==='Наименование') continue;
+      var f=numOf(row[cF]), c=numOf(row[cC]);
+      items[ncode(code)]={code:code,n:name,u:cellTxt(row[cUnit]),f:f===null?0:r3(f),c:c===null?0:r3(c)}; n++;
+    }
+    if(!n) throw new Error('format');
+    return {no:cellTxt(meta('Номер документа')),date:dmy(meta('Дата документа')),ts:Date.now(),n:n,items:items};
+  }
+  function svStatus(){
+    var s=$('svStatus'); s.textContent='';
+    if(!SV){ s.textContent='Сверка не загружена'; return; }
+    s.appendChild(document.createTextNode('Сверка'+(SV.no?' №'+SV.no:'')+(SV.date?' от '+SV.date:'')+' · позиций: '+SV.n));
+    var b=el('button','','убрать'); b.type='button';
+    b.addEventListener('click',function(){ confirmM('Убрать сверку?','Выбор «факт / сверка / среднее» по позициям тоже сбросится. Введённые тобой значения останутся.','Убрать',function(){ SV=null; S.src={}; save(); try{ localStorage.removeItem(SVKEY); }catch(e){} svRebuild(); }); });
+    s.appendChild(b);
+  }
+  function svRebuild(){ ALL.forEach(rebuild); refresh(); svStatus(); if(!rcView.hidden) rcDraw(); }
+  var svFile=$('svFile');
+  $('svLoad').addEventListener('click',function(){ svFile.value=''; svFile.click(); });
+  svFile.addEventListener('change',function(){
+    var f=svFile.files&&svFile.files[0]; if(!f) return;
+    openM('<h3>Читаю сверку…</h3><p></p>'); sheet.querySelector('p').textContent=f.name;
+    function fail(e){
+      var lib=e&&e.message==='lib';
+      openM('<h3>Не получилось прочитать</h3><p></p><button class="main" id="m-x">Закрыть</button>');
+      sheet.querySelector('p').textContent=lib?'Не загрузился модуль чтения Excel — нужен интернет. Попробуй ещё раз.':'Это не похоже на «Сличительную ведомость» из iiko. Нужен файл с колонками «Код», «Остатки фактические» и «Остатки расчетные».';
+      $('m-x').onclick=closeM;
+    }
+    Promise.all([loadXl(),f.arrayBuffer()]).then(function(r){
+      var res=parseSverka(r[1]); SV=res;
+      try{ localStorage.setItem(SVKEY,JSON.stringify(SV)); }catch(e){}
+      svRebuild();
+      var inB={}; ALL.forEach(function(it){ inB[ncode(it.c)]=1; });
+      var miss=Object.keys(res.items).filter(function(k){ return !inB[k]; }).map(function(k){ return res.items[k].n+' ('+res.items[k].code+')'; });
+      openM('<h3>Сверка загружена</h3><p></p><button class="main" id="m-x">Готово</button>');
+      sheet.querySelector('p').textContent='№'+(res.no||'—')+(res.date?' от '+res.date:'')+'. Позиций в сверке: '+res.n+', совпало с бланком: '+(res.n-miss.length)+'.'+(miss.length?' Нет в бланке: '+miss.slice(0,4).join('; ')+(miss.length>4?' и ещё '+(miss.length-4):'')+'.':'')+' У каждой позиции со сверкой появился выбор: факт, сверка или среднее.';
+      $('m-x').onclick=closeM;
+    }).catch(fail);
+  });
+  svStatus();
+
+  // ---------- пересчёт: до 15 позиций на выбор ----------
+  var RCKEY='invbar:rc', MAXRC=15, RC={no:'',dt:'',list:[]}, RCTPL='recount-template.xlsx', rcTplP=null;
+  var byCode={}; ALL.forEach(function(it){ byCode[it.c]=it; });
+  try{ var rr=JSON.parse(localStorage.getItem(RCKEY)||'null'); if(rr&&rr.list) RC={no:rr.no||'',dt:rr.dt||'',list:rr.list.filter(function(x){ return byCode[x.c]; }).slice(0,MAXRC)}; }catch(e){}
+  function rcSave(){ try{ localStorage.setItem(RCKEY,JSON.stringify(RC)); }catch(e){} }
+  var rcView=$('rcView'), rcList=$('rcList'), rcQ=$('rcQ'), rcRes=$('rcRes');
+  function loadRcTpl(){ if(rcTplP) return rcTplP; rcTplP=fetch(RCTPL).then(function(r){ if(!r.ok) throw new Error('tpl'); return r.arrayBuffer(); }).catch(function(e){ rcTplP=null; throw e; }); return rcTplP; }
+  function rcOpen(){ document.body.classList.add('rc-mode'); rcView.hidden=false; $('rcNo').value=RC.no; $('rcDt').value=RC.dt; rcQ.value=''; rcFind(); rcDraw(); window.scrollTo(0,0); }
+  function rcClose(){ document.body.classList.remove('rc-mode'); rcView.hidden=true; window.scrollTo(0,0); }
+  $('rcOpen').addEventListener('click',rcOpen); $('rcBack').addEventListener('click',rcClose);
+  $('rcNo').addEventListener('input',function(){ RC.no=this.value; rcSave(); });
+  $('rcDt').addEventListener('input',function(){ RC.dt=this.value; rcSave(); });
+  function rcRow(x){
+    var it=byCode[x.c], d=svOf(it), row=el('div','item rc-it'), main=el('div','it-main');
+    main.appendChild(el('span','it-name',it.n)); main.appendChild(el('span','sv-cap',d?'В сверке: '+fmt(d.c)+' '+it.u:(SV?'В сверке этой позиции нет':'Сверка не загружена')));
+    var ex=el('span','it-expr'); main.appendChild(ex);
+    var f=el('div','fld2'), inp=el('input','inv-in v-in');
+    inp.setAttribute('inputmode','text'); inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('spellcheck','false'); inp.setAttribute('autocomplete','off'); inp.setAttribute('enterkeyhint','done'); inp.placeholder='факт';
+    inp.value=x.v||''; inp.classList.toggle('has',parse(inp.value)!==null);
+    f.appendChild(inp); f.appendChild(el('span','u',it.u));
+    var del=el('button','sub-x','×'); del.type='button'; del.setAttribute('aria-label','Убрать из пересчёта');
+    var note=el('input','sub-n rc-note'); note.type='text'; note.placeholder='Примечание (необязательно)'; note.value=x.n||''; note.setAttribute('autocomplete','off');
+    function sx(){ var p=parse(inp.value); ex.textContent=(isExpr(inp.value)&&p!==null)?pretty(inp.value)+' = '+fmt(p)+' '+it.u:''; inp.classList.toggle('has',p!==null); }
+    sx();
+    inp.addEventListener('input',function(){ x.v=inp.value; sx(); rcSave(); });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
+    note.addEventListener('input',function(){ x.n=note.value; rcSave(); });
+    del.addEventListener('click',function(){ var i=RC.list.indexOf(x); if(i>-1) RC.list.splice(i,1); rcSave(); rcDraw(); rcFind(); });
+    row.appendChild(main); row.appendChild(f); row.appendChild(del); row.appendChild(note);
+    return row;
+  }
+  function rcDraw(){
+    rcList.innerHTML=''; RC.list.forEach(function(x){ rcList.appendChild(rcRow(x)); });
+    var full=RC.list.length>=MAXRC;
+    $('rcCnt').textContent='Выбрано '+RC.list.length+' из '+MAXRC+(full?' — больше нельзя':'');
+    $('rcAdd').hidden=full; $('rcBuild').disabled=!RC.list.length;
+  }
+  function rcFind(){
+    var t=norm(rcQ.value).split(/\s+/).filter(Boolean); rcRes.innerHTML=''; if(!t.length) return;
+    var used={}, n=0; RC.list.forEach(function(x){ used[x.c]=1; });
+    ALL.forEach(function(it){
+      if(n>=30||used[it.c]) return;
+      var hay=norm(it.n+' '+it.g); if(!t.every(function(w){ return hay.indexOf(w)>-1; })) return; n++;
+      var d=svOf(it), b=el('button','rc-pick'); b.type='button';
+      b.appendChild(el('span','nm',it.n)); b.appendChild(el('span','pk',d?'сверка '+fmt(d.c)+' '+it.u:it.u));
+      b.addEventListener('click',function(){
+        if(RC.list.length>=MAXRC) return;
+        var x={c:it.c,v:'',n:''}; RC.list.push(x); rcSave(); rcQ.value=''; rcFind(); rcDraw();
+        var ins=rcList.querySelectorAll('.v-in'); if(ins.length) ins[ins.length-1].focus();
+      });
+      rcRes.appendChild(b);
+    });
+    if(!n) rcRes.appendChild(el('p','rc-none','Ничего не найдено'));
+  }
+  rcQ.addEventListener('input',rcFind);
+  rcQ.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); rcQ.blur(); } });
+  function rcTsv(){
+    var out=['Пересчёт бара'+(RC.no?' №'+RC.no:'')+(RC.dt?', '+RC.dt:''),''];
+    RC.list.forEach(function(x){ var it=byCode[x.c], p=parse(x.v); out.push(it.n+'\t'+(p===null?'':fmt(p))+'\t'+it.u+(x.n?'\t'+x.n:'')); });
+    return out.join('\n');
+  }
+  async function buildRc(){
+    await loadLib(); var buf=await loadRcTpl(); var wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
+    var ws=wb.worksheets[0];
+    if(RC.no.trim()) ws.getCell('G7').value=RC.no.trim();
+    if(RC.dt.trim()) ws.getCell('K7').value=RC.dt.trim();
+    RC.list.forEach(function(x,i){
+      var r=16+i, it=byCode[x.c], v=parse(x.v), nt=(x.n||'').trim();
+      ws.getCell('A'+r).value=it.n; ws.getCell('E'+r).value=it.u;
+      if(v!==null) ws.getCell('I'+r).value=v;
+      if(nt) ws.getCell('L'+r).value=nt;
+      var lines=Math.max(1,Math.ceil(it.n.length/36),Math.ceil(nt.length/50)); ws.getRow(r).height=Math.max(13.5,lines*11.5);
+    });
+    var out=await wb.xlsx.writeBuffer(); return new File([out],'Пересчет_бара_'+iso+'.xlsx',{type:MIME});
+  }
+  function rcGo(){
+    openM('<h3>Собираю пересчёт…</h3><p>Заполняю бланк пересчёта.</p>');
+    buildRc().then(function(f){ ready(f,rcTsv,'Пересчёт готов','Открыть пересчёт'); }).catch(function(){
+      openM('<h3>Не получилось собрать файл</h3><p>Нужен интернет для сборки. Список можно скопировать и внести вручную.</p><button class="main" id="m-copy">Скопировать список</button><button id="m-retry">Попробовать ещё раз</button><button id="m-x">Закрыть</button>');
+      $('m-copy').onclick=function(){ copyText(rcTsv(),this); }; $('m-retry').onclick=rcGo; $('m-x').onclick=closeM;
+    });
+  }
+  $('rcBuild').addEventListener('click',function(){
+    if(!RC.list.length) return;
+    var miss=[]; if(!RC.no.trim()) miss.push('номер документа'); if(!RC.dt.trim()) miss.push('дата и время');
+    var nf=RC.list.filter(function(x){ return parse(x.v)===null; }).length; if(nf) miss.push('факт у позиций: '+nf);
+    if(!miss.length) rcGo(); else confirmM('Заполнено не всё','Не заполнено: '+miss.join(', ')+'. В файле это останется пустым.','Всё равно собрать',rcGo);
+  });
+  $('rcClear').addEventListener('click',function(){
+    confirmM('Очистить пересчёт?','Выбранные позиции, номер и дата будут удалены.','Очистить',function(){ RC={no:'',dt:'',list:[]}; rcSave(); $('rcNo').value=''; $('rcDt').value=''; rcDraw(); rcFind(); });
+  });
+  rcDraw();
+
   $('clearAll').addEventListener('click',function(){
     confirmM('Очистить всё?','Все введённые остатки и разбивки будут удалены.','Очистить',function(){ snapshot(); try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); });
   });

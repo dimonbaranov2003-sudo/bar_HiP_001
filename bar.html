@@ -1420,7 +1420,7 @@
   }
   function isLive(){ return !!(ttk.published||(HIP.isAdmin()&&preview)); }
   function renderLive(){
-    Array.prototype.forEach.call(document.querySelectorAll('details.card.ttk, .ttk-empty, #tkPrev'),function(n){ n.parentNode.removeChild(n); });
+    Array.prototype.forEach.call(document.querySelectorAll('details.card.ttk, .ttk-empty, #tkPrev, .ttk-grp'),function(n){ n.parentNode.removeChild(n); });
     var live=isLive(); document.body.classList.toggle('ttk-live',live);
     ORDER.forEach(function(t){
       var panel=document.querySelector('.demo-panel[data-cat="'+PANEL[t]+'"]'); if(!panel) return;
