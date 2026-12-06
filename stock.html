@@ -806,6 +806,8 @@
   .iv-s{margin-top:2px; font-size:.76rem; line-height:1.35; color:var(--muted);}
   .iv-m{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-top:10px; font-size:.9rem; line-height:1.3;}
   .iv-m b{font-weight:600;}
+  .iv-chips.iv-vals{flex-direction:row; flex-wrap:wrap; gap:6px; margin:0 0 4px;}
+  .iv-chips.iv-vals .sp-chip{width:auto; min-height:32px; height:32px; padding:0 12px; text-align:center;}
   .iv-lbl{margin:10px 0 6px; font-size:.76rem; color:var(--muted);}
   .iv-chips{display:flex; flex-direction:column; gap:6px;}
   .iv-chips .sp-chip{height:auto; min-height:38px; padding:8px 12px; text-align:left; line-height:1.3;}
@@ -1247,50 +1249,77 @@
     if(nameX===null) throw new Error('В PDF не нашлась таблица с позициями.');
     items.forEach(function(t){ if(t.str==='Ед.'&&unitX===null&&hdr[t.p]!==undefined&&Math.abs(t.y-hdr[t.p])<30) unitX=t.x; });
     if(unitX===null) throw new Error('В PDF не нашлась колонка «Ед. изм.».');
+    var qtyX=null; items.forEach(function(t){ if(t.str==='Кол.'&&hdr[t.p]!==undefined&&Math.abs(t.y-hdr[t.p])<30&&t.x>unitX+8&&(qtyX===null||t.x<qtyX)) qtyX=t.x; });
+    if(qtyX===null) qtyX=unitX+38;
     var hb={}; items.forEach(function(t){ var h=hdr[t.p]; if(h!==undefined&&IVHDR[t.str]&&t.y<=h+10&&t.y>=h-40) hb[t.p]=Math.min(hb[t.p]===undefined?1e9:hb[t.p],t.y); });
     var itg=null; items.forEach(function(t){ if(!itg&&/^Итого/i.test(t.str)) itg=t; });
     var p0=Math.min.apply(null,Object.keys(hdr).map(Number));
-    var names=[], tails=[];
+    var names=[], tails=[], unitT0=[];
     items.forEach(function(t){
       if(t.p<p0) return; if(hb[t.p]!==undefined&&t.y>=hb[t.p]-1) return;
       if(itg&&(t.p>itg.p||(t.p===itg.p&&t.y<=itg.y+1))) return;
-      if(t.x<nameX-4) return; (t.x<unitX-4?names:tails).push(t);
+      if(t.x<nameX-4) return;
+      if(t.x<unitX-4){
+        if(t.x>=unitX-30&&/^[i?]$/.test(t.str)) return;                                      // значок «i» у края названия — не часть названия
+        if(t.x>=unitX-30&&/^(упак|уп|шт|бут|бутылка|кор|короб|ящ|пач|пак|набор|блок|кг|л|кег|кега|бочка)[.,]?$/i.test(t.str)) unitT0.push(t);   // «упак» шире заголовка и может начинаться левее него
+        else names.push(t);
+      } else tails.push(t);
     });
-    var tl=[]; ivLines(tails,2.5).forEach(function(l){
-      var unit='', nums=[]; l.parts.forEach(function(t){ var n=ivNum(t.str); if(n===null){ if(!unit) unit=t.str; } else nums.push(n); });
-      if(nums.length>=3) tl.push({unit:unit,nums:nums,g:l.p*100000-l.y});
+    var unitT=unitT0.slice(), numT=[]; tails.forEach(function(t){ (t.x<qtyX-3?unitT:numT).push(t); });
+    var tl=[]; ivLines(numT,2.5).forEach(function(l){
+      var nums=[]; l.parts.forEach(function(t){ var n=ivNum(t.str); if(n!==null) nums.push(n); });
+      if(nums.length>=3) tl.push({nums:nums,g:l.p*100000-l.y});
     });
     var nl=ivLines(names,2.5), CODE=/\(\s*[A-Za-zА-Яа-я]{0,4}[-–]?\d{3,}\s*\)\s*$/, chunks=[], cur=[];
-    nl.forEach(function(l){ cur.push(l.text); if(CODE.test(l.text)){ chunks.push(cur.join(' ')); cur=[]; } });
-    if(cur.length) chunks.push(cur.join(' '));
+    nl.forEach(function(l){ cur.push(l); if(CODE.test(l.text)){ chunks.push(cur); cur=[]; } });
+    if(cur.length) chunks.push(cur);
     if(chunks.length!==tl.length){   // запасной путь: делим по увеличенным интервалам между строками
       var g=nl.map(function(l){ return l.p*100000-l.y; }), d=[]; for(var i=1;i<g.length;i++) d.push(g[i]-g[i-1]);
-      var med=d.slice().sort(function(a,b){ return a-b; })[Math.floor(d.length/2)]||0; chunks=[]; cur=[nl[0]?nl[0].text:''];
-      for(var k=1;k<nl.length;k++){ if(d[k-1]>med*1.3){ chunks.push(cur.join(' ')); cur=[]; } cur.push(nl[k].text); }
-      if(nl.length) chunks.push(cur.join(' '));
+      var med=d.slice().sort(function(a,b){ return a-b; })[Math.floor(d.length/2)]||0; chunks=[]; cur=nl[0]?[nl[0]]:[];
+      for(var k=1;k<nl.length;k++){ if(d[k-1]>med*1.3){ chunks.push(cur); cur=[]; } cur.push(nl[k]); }
+      if(cur.length) chunks.push(cur);
     }
     if(!tl.length||chunks.length!==tl.length) throw new Error('Не смог разобрать таблицу позиций. Пришли этот PDF Клоду, поправит.');
+    // «Ед. изм.» может занимать несколько строк («бут (0.75 л)»): каждый кусочек относим к позиции, в чьих строках он лежит
+    var spans=chunks.map(function(c){ var a=c.map(function(l){ return l.p*100000-l.y; }); return [Math.min.apply(null,a),Math.max.apply(null,a)]; });
+    var ulines=chunks.map(function(){ return []; });
+    ivLines(unitT,2.5).forEach(function(l){
+      var gy=l.p*100000-l.y, best=0, bd=1e12;
+      spans.forEach(function(s,i){ var dd=gy<s[0]?s[0]-gy:(gy>s[1]?gy-s[1]:0); if(dd<bd){ bd=dd; best=i; } });
+      ulines[best].push(l.text);
+    });
     var rows=chunks.map(function(c,i){
-      var cm=CODE.exec(c), ut=cm?/[A-Za-zА-Яа-я]{0,4}[-–]?\d{3,}/.exec(cm[0])[0].replace('–','-'):'', n=tl[i].nums, nm=c.replace(CODE,'').replace(/\s+/g,' ').trim();
-      return {name:nm,ut:ut||('n:'+nm.toLowerCase()),unit:tl[i].unit,doc:n[0],fact:n.length>=4?n[1]:n[0],price:n[n.length-2],sum:n[n.length-1]};
+      var tx=c.map(function(l){ return l.text; }).join(' '), cm=CODE.exec(tx), ut=cm?/[A-Za-zА-Яа-я]{0,4}[-–]?\d{3,}/.exec(cm[0])[0].replace('–','-'):'', n=tl[i].nums, nm=tx.replace(CODE,'').replace(/\s+/g,' ').trim();
+      return {name:nm,ut:ut||('n:'+nm.toLowerCase()),unit:ulines[i].join(' ').replace(/\s+/g,' ').trim(),doc:n[0],fact:n.length>=4?n[1]:n[0],price:n[n.length-2],sum:n[n.length-1]};
     });
     return {num:m[1],ver:m[3]||'',date:m[2],id:m[1]+'#'+(m[3]||''),supplier:sup?sup[1].replace(/&quot;/g,'"'):'',status:status,pending:/ожида/i.test(status),rows:rows};
   }
 
   // --- сопоставление: сначала запомненное по коду поставщика, потом подсказки по названию ---
   function ivBuildOpts(){ ivOpts=spOptions().map(function(o){ o.tk=toks(o.name); return o; }); ivMap={}; ivOpts.forEach(function(o){ ivMap[o.key]=o; }); }
-  function ivVol(name){ var m=/(\d+[.,]?\d*)\s*л(?![а-яa-z])/i.exec(name); if(m) return P(m[1]); m=/(\d[.,]\d+)\s*бут/i.exec(name); if(m) return P(m[1]); return null; }
+  function ivBase(u){ return String(u||'').replace(/\(.*$/,'').replace(/\s+/g,' ').trim(); }      // «бут (0.75 л)» → «бут»
+  function ivPack(u){ return /^(упак|уп\b|кор|ящ|пач|блок|набор|кейс|пак)/i.test(ivBase(u)); }   // единица-«коробка»: в ней несколько штук/литров
+  function ivKeg(r){ return /кег|бочк/i.test(r.name+' '+r.unit); }
+  function ivM(s){ var x=String(s||'').trim().toLowerCase().replace(/\s+/g,'').replace(',','.'); var m=/^(\d+(?:\.\d+)?)(мл|ml|л|l|литр\S*)?$/.exec(x); if(!m) return null; var v=parseFloat(m[1]); if(m[2]&&m[2].charAt(0)==='м') v=v/1000; return v>0?r3(v):null; }   // «970 мл» → 0,97; «30» → 30
+  function ivVolU(u){ var m=/(\d+[.,]?\d*)\s*(мл|л)(?![а-яa-z])/i.exec(u||''); if(!m) return null; var v=P(m[1]); if(v===null) return null; return /^м/i.test(m[2])?r3(v/1000):v; }
+  function ivVol(name){ var m=/(\d+[.,]?\d*)\s*л(?![а-яa-z])/i.exec(name); if(m) return P(m[1]); m=/(\d[.,]\d+)\s*бут/i.exec(name); if(m) return P(m[1]); m=/(?:^|[^\d.,])(\d[.,]\d{1,3})(?!\d)/.exec(name); if(m){ var v=P(m[1]); if(v>=0.1&&v<=5) return v; } return null; }   // последний шанс: «Мяк0.97ПЗ» → 0,97
+  function ivPackN(name){ var m=/(\d{1,3})\s*[ХхXx](?![а-яa-zА-Яа-я])/.exec(name); return m?parseInt(m[1],10):null; }   // «12Х» — штук в упаковке
   function ivSuggest(name){
     if(/кег|бочк/i.test(name)) return ivOpts.filter(function(o){ return /разлив/i.test(o.g); }).slice(0,4);
     var dt=toks(name), sc=[]; if(!dt.length) return [];
     ivOpts.forEach(function(o){ var it=o.tk; if(!it.length) return; var hit=it.filter(function(x){ return dt.indexOf(x)>-1; }).length, s=hit/it.length; if(hit>=2&&s>=0.6) sc.push({o:o,s:s,hit:hit}); });
     sc.sort(function(a,b){ return b.s-a.s||b.hit-a.hit; }); return sc.slice(0,3).map(function(x){ return x.o; });
   }
+  function ivConv(r,o){ return o.u==='л'||o.u==='кг'||ivPack(r.unit); }   // нужно ли пересчитывать «единицы накладной» в единицы остатков
   function ivStr(n){ return n===null||n===undefined?'':String(r3(n)).replace('.',','); }
   function ivSetKey(r,key){
     r.key=key; var o=ivMap[key]; r.mult='';
     var saved=(st.supMap||{})[r.ut];
-    if(o&&(o.u==='л'||o.u==='кг')){ var v=(saved&&saved.k===key&&saved.m>0)?saved.m:(o.u==='л'?ivVol(r.name):null); r.mult=ivStr(v); }
+    if(o&&ivConv(r,o)){
+      var v=(saved&&saved.k===key&&saved.m>0)?saved.m:null;
+      if(v===null&&o.u==='л') v=ivVolU(r.unit)||ivVol(r.name);
+      r.mult=ivStr(v);
+    }
   }
   function ivStart(parsed){
     ivBuildOpts();
@@ -1305,7 +1334,7 @@
     $('sp').classList.add('iv-on'); ivRender(); SPSC.scrollTop=0;
   }
   function ivClose(){ IV=null; ivBox.hidden=true; ivBox.innerHTML=''; $('sp').classList.remove('iv-on'); }
-  function ivQty(r){ var f=P(r.fact), o=ivMap[r.key]; if(!o||f===null||f<0) return null; if(o.u==='л'||o.u==='кг'){ var m=P(r.mult); if(!(m>0)) return null; return {q:r3(f*m),f:f,m:m}; } return {q:r3(f),f:f,m:null}; }
+  function ivQty(r){ var f=P(r.fact), o=ivMap[r.key]; if(!o||f===null||f<0) return null; if(ivConv(r,o)){ var m=ivM(r.mult); if(!(m>0)) return null; return {q:r3(f*m),f:f,m:m}; } return {q:r3(f),f:f,m:null}; }
   function ivRender(){
     ivBox.hidden=false; ivBox.innerHTML=''; var m=IV.meta;
     var info=el('p','sl-info'); info.innerHTML='Накладная № <b></b> от <b></b> · <span></span><br><span></span>';
@@ -1325,7 +1354,8 @@
     var c=el('div','iv-card'), o=ivMap[r.key];
     c.className='iv-card '+(r.skip?'s-skip':(r.key?'s-ok':'s-none'));
     c.appendChild(el('div','iv-t',r.name));
-    c.appendChild(el('div','iv-s','код '+(r.ut.indexOf('n:')===0?'—':r.ut)+' · по документу '+fmt(r.doc)+' '+(r.unit||'')+' · цена '+fmt(r.price)));
+    c.appendChild(el('div','iv-s','код '+(r.ut.indexOf('n:')===0?'—':r.ut)+' · по документу '+fmt(r.doc)+' · цена '+fmt(r.price)));
+    c.appendChild(el('div','iv-s','В колонке «Ед. изм.» вижу: '+(r.unit?'«'+r.unit+'»':'пусто')));
     function redraw(){ var n=ivCard(r); r.el.parentNode.replaceChild(n,r.el); r.el=n; ivFoot(); }
     var sk=el('button','sp-link',r.skip?'Вернуть':'Не вносить'); sk.type='button'; sk.addEventListener('click',function(){ r.skip=!r.skip; redraw(); });
     if(r.skip){ var mm=el('div','iv-m'); mm.appendChild(el('span','','Не вносится')); mm.appendChild(sk); c.appendChild(mm); return c; }
@@ -1347,16 +1377,23 @@
     }
     var mt=el('div','iv-m'), lt=el('span'); lt.innerHTML='В остатки: <b></b>'; lt.querySelector('b').textContent=o.name+' ('+o.u+')'; mt.appendChild(lt);
     var chg=el('button','sp-link','Другая'); chg.type='button'; chg.addEventListener('click',function(){ r.key=null; r.mult=''; r.sug=ivSuggest(r.name); redraw(); }); mt.appendChild(chg); c.appendChild(mt);
-    var conv=(o.u==='л'||o.u==='кг'), g=el('div','iv-q'+(conv?'':' one'));
-    var l1=el('label','','Принято, '+(r.unit||'ед.')), f=el('input','sp-in'); f.type='text'; f.setAttribute('inputmode','decimal'); f.setAttribute('autocomplete','off'); f.value=r.fact; l1.appendChild(f); g.appendChild(l1);
-    var mi=null; if(conv){ var l2=el('label','',o.u+' в одной единице'); mi=el('input','sp-in'); mi.type='text'; mi.setAttribute('inputmode','decimal'); mi.setAttribute('autocomplete','off'); mi.placeholder='например 30'; mi.value=r.mult; l2.appendChild(mi); g.appendChild(l2); }
-    c.appendChild(g);
+    var conv=ivConv(r,o), base=ivBase(r.unit)||'ед.', g=el('div','iv-q'+(conv?'':' one'));
+    var l1=el('label','','Принято, '+base), f=el('input','sp-in'); f.type='text'; f.setAttribute('inputmode','decimal'); f.setAttribute('autocomplete','off'); f.value=r.fact; l1.appendChild(f); g.appendChild(l1);
+    var mi=null, ch2=null;
+    if(conv){
+      var l2=el('label','',o.u+' в одной «'+base+'»'); mi=el('input','sp-in'); mi.type='text'; mi.setAttribute('inputmode','decimal'); mi.setAttribute('autocomplete','off'); mi.placeholder=o.u==='л'?'0,97 или 970 мл':'сколько штук'; mi.value=r.mult; l2.appendChild(mi); g.appendChild(l2);
+      c.appendChild(g);
+      var hint=el('div','iv-lbl','Сколько '+o.u+' в одной «'+base+'»? Запомню для этой позиции — в следующий раз подставлю сам.'); c.appendChild(hint);
+      var vals=[]; function addv(x){ if(x!=null&&vals.indexOf(String(x))<0) vals.push(String(x)); }
+      if(o.u==='л'){ if(ivKeg(r)||/шт/i.test(base)){ addv(ivVolU(r.unit)||ivVol(r.name)); [10,20,30,50].forEach(addv); } else { var v1=ivVolU(r.unit)||ivVol(r.name), pn=ivPackN(r.name); addv(v1); if(v1&&pn&&pn>1) addv(r3(v1*pn)); [0.5,0.7,0.75,1].forEach(addv); } }
+      if(vals.length){ ch2=el('div','iv-chips iv-vals'); vals.forEach(function(v){ var b=el('button','sp-chip',(o.u==='л'?v.replace('.',',')+' л':v)+((o.u==='л'&&ivPackN(r.name)>1&&ivVol(r.name)&&Math.abs(parseFloat(v)-r3(ivVol(r.name)*ivPackN(r.name)))<0.001)?' (всё '+ivPackN(r.name)+' шт.)':'')); b.type='button'; b.addEventListener('click',function(){ r.mult=v.replace('.',','); mi.value=r.mult; upd(); }); ch2.appendChild(b); }); c.appendChild(ch2); }
+    } else c.appendChild(g);
     var pv=el('p','iv-pv'), df=el('div','iv-df'), cw=el('div','iv-cm'), ci=el('input','sp-in'); ci.type='text'; ci.placeholder='Комментарий к расхождению'; ci.setAttribute('autocomplete','off'); ci.value=r.cm; cw.appendChild(ci);
     c.appendChild(pv); c.appendChild(df); c.appendChild(cw); c.appendChild(sk);
     function upd(){
       var qq=ivQty(r), fv=P(r.fact), d=(fv!==null)?r3(fv-r.doc):null;
-      pv.textContent=qq?('→ '+(qq.q>=0?'+':'')+fmt(qq.q)+' '+o.u):(conv&&!(P(r.mult)>0)?'Укажи, сколько '+o.u+' в одной единице.':'');
-      df.textContent=(d!==null&&d!==0)?('Расхождение с документом: '+(d>0?'+':'−')+fmt(Math.abs(d))+' '+(r.unit||'')):'';
+      pv.textContent=qq?('→ '+(qq.q>=0?'+':'')+fmt(qq.q)+' '+o.u):'';
+      df.textContent=(d!==null&&d!==0)?('Расхождение с документом: '+(d>0?'+':'−')+fmt(Math.abs(d))+' '+base):'';
       cw.hidden=!(d!==null&&d!==0)&&!r.cm.trim();
     }
     f.addEventListener('input',function(){ r.fact=f.value; upd(); });
@@ -1371,7 +1408,7 @@
       if(r.skip) return; var o=ivMap[r.key];
       if(!o){ bad.push(r.name+': не выбрана позиция'); return; }
       var qq=ivQty(r);
-      if(!qq){ bad.push(r.name+': '+(P(r.fact)===null?'нет количества':'укажи, сколько '+o.u+' в одной единице')); return; }
+      if(!qq){ bad.push(r.name+': '+(P(r.fact)===null?'нет количества':'укажи, сколько '+o.u+' в одной «'+(ivBase(r.unit)||'ед.')+'»')); return; }
       if(!(qq.q>0)){ zero++; return; }
       var lit=o.u==='л';
       add.push({key:r.key,name:o.name,u:o.u,b:lit?qq.f:null,v:lit?qq.m:null,q:qq.q,doc:IV.meta.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),map:{ut:r.ut,k:r.key,m:qq.m}});

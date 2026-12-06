@@ -720,6 +720,48 @@
 <style id="nx-sh2">
   .sh-nh button.ask{flex:0 0 auto; width:auto; padding:0 8px; margin-right:-4px; color:#F0A08E; font-size:.74rem; font-weight:600;}
 </style>
+<style id="nx-sh3">
+  .sh-tools{margin:10px 0 0;}
+  .sh-seg{display:flex; gap:2px; padding:2px; border-radius:6px; background:var(--field);}
+  .sh-seg button{flex:1; height:32px; border:0; border-radius:4px; background:transparent; color:var(--muted); font:500 .84rem var(--nf); cursor:pointer;}
+  .sh-seg button.on{background:var(--row); color:var(--ink); font-weight:600; box-shadow:0 0 0 1px var(--row-line);}
+  .sh-wd, .sh-gr{display:grid; grid-template-columns:repeat(7,minmax(0,1fr));}
+  .sh-wd{margin-top:2px;}
+  .sh-wd span{padding:4px 0 6px; text-align:center; font:600 .66rem var(--nf); text-transform:uppercase; letter-spacing:.05em; color:var(--muted);}
+  .sh-wd span.we{color:#E0A07F;}
+  .sh-gr{border-top:1px solid var(--row-line); border-left:1px solid var(--row-line); border-radius:4px 0 0 0;}
+  .sh-cell{position:relative; display:flex; flex-direction:column; align-items:stretch; gap:3px; min-width:0; min-height:86px; padding:4px 2px 4px; border:0; border-right:1px solid var(--row-line); border-bottom:1px solid var(--row-line); background:var(--row); color:var(--ink); text-align:left; font-family:var(--nf); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .sh-cell.blank{background:transparent; cursor:default; pointer-events:none; opacity:.5;}
+  .sh-cell.past{background:rgba(255,255,255,.015);}
+  .sh-cell.bq{background:rgba(232,181,126,.09);}
+  .sh-cell.bq::after{content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--accent-ink); opacity:.85;}
+  .sh-cell.sel{box-shadow:inset 0 0 0 2px var(--accent); z-index:1;}
+  .sh-ct{display:flex; align-items:center; justify-content:space-between; gap:2px; min-height:20px; padding:0 2px;}
+  .sh-cd{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; border-radius:10px; font-size:.78rem; font-weight:600;}
+  .sh-cell.we .sh-cd{color:#E0A07F;}
+  .sh-cell.past .sh-cd{opacity:.6;}
+  .sh-cell.today .sh-cd{background:var(--accent); color:var(--bg);}
+  .sh-mk{display:flex; align-items:center; gap:3px; flex:0 0 auto;}
+  .sh-mk .d{width:7px; height:7px; background:var(--accent-ink); transform:rotate(45deg);}
+  .sh-mk .n{width:5px; height:5px; border-radius:50%; background:var(--muted);}
+  .sh-nm{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .sh-nm span{display:block; padding:1px 3px; border-radius:3px; font-size:.62rem; line-height:1.25; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sh-nm .more{padding:0 3px; color:var(--muted); font-weight:500; background:none;}
+  .sh-leg{display:flex; gap:14px; margin:8px 2px 0; font:400 .7rem var(--nf); color:var(--muted);}
+  .sh-leg span{display:inline-flex; align-items:center; gap:6px;}
+  .sh-leg .d{display:inline-block; width:7px; height:7px; background:var(--accent-ink); transform:rotate(45deg);}
+  .sh-leg .n{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--muted);}
+  #shPanel{scroll-margin-top:8px;}
+  .sh-pn{margin-top:14px; padding:12px 12px 14px; border-radius:6px; background:var(--row); border:1px solid var(--row-line); border-left:3px solid var(--accent);}
+  .sh-pt{display:flex; align-items:center; gap:8px; min-height:28px;}
+  .sh-pt b{flex:1; min-width:0; font-size:1.02rem; font-weight:700; letter-spacing:-.01em;}
+  .sh-pt .tg{flex:0 0 auto; height:20px; padding:0 7px; border-radius:3px; background:rgba(200,138,78,.22); color:var(--accent-ink); font:600 .66rem/20px var(--nf); text-transform:uppercase; letter-spacing:.03em;}
+  .sh-pn .sh-l:first-of-type{margin-top:8px;}
+  .sh-chip i{flex:0 0 8px; width:8px; height:8px; border-radius:50%; margin-right:6px;}
+  .sh-chip{padding-left:10px;}
+  .sh-link{display:inline-flex; align-items:center; height:32px; margin-top:6px; padding:0 2px; border:0; background:none; color:var(--accent-ink); font:500 .86rem var(--nf); cursor:pointer; text-decoration:underline; text-underline-offset:3px;}
+  @media (max-width:350px){ .sh-mon{gap:6px;} .sh-mon .t{font-size:.9rem;} .sh-mon button#shToday{padding:0 8px; font-size:.78rem;} .sh-mon button{min-width:36px; padding:0 8px;} }
+</style>
 </head>
 <body>
 <script>
@@ -750,9 +792,12 @@
   <button type="button" id="shNext" aria-label="Следующий месяц"><svg viewBox="0 0 9 15"><path d="M1.5 1.5l6 6-6 6"/></svg></button>
   <button type="button" id="shToday">Сегодня</button>
 </div>
+<div class="sh-tools" id="shTools" hidden>
+  <div class="sh-seg" role="tablist"><button type="button" id="shVCal" role="tab">Календарь</button><button type="button" id="shVList" role="tab">Список</button></div>
+</div>
 <div class="sh-st" id="shSt" hidden></div>
 </header>
-<main id="app"><div id="shList"></div>
+<main id="app"><div id="shGrid"></div><div class="sh-leg" id="shLeg"><span><i class="d"></i>банкет</span><span><i class="n"></i>есть заметки</span></div><div id="shPanel"></div><div id="shList"></div>
 <div class="sh-foot" id="shFoot" hidden><button class="sh-btn adm-only" id="shSetup" type="button">Таблица: сменить адрес</button></div>
 </main>
 <div class="sh-toast" id="shToast" hidden></div>
@@ -769,7 +814,7 @@
   var MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
   var WD=['вс','пн','вт','ср','чт','пт','сб'];
   var $=function(id){ return document.getElementById(id); };
-  var list=$('shList'), stEl=$('shSt'), monT=$('shMonT'), toastEl=$('shToast'), foot=$('shFoot');
+  var list=$('shList'), grid=$('shGrid'), panel=$('shPanel'), leg=$('shLeg'), app=$('app'), tools=$('shTools'), stEl=$('shSt'), monT=$('shMonT'), toastEl=$('shToast'), foot=$('shFoot');
   function p2(n){ return n<10?'0'+n:''+n; }
   function ds(y,m,d){ return y+'-'+p2(m+1)+'-'+p2(d); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -778,6 +823,7 @@
   var NOW=new Date(), TODAY=ds(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
   var cur={y:NOW.getFullYear(), m:NOW.getMonth()};
   var URL_='', S={staff:{},notes:{},bq:{},names:[]}, state='init', upd=null, RSIG='';
+  var VIEW=(function(){ try{ return localStorage.getItem('hip:shift:view')==='list'?'list':'cal'; }catch(e){ return 'cal'; } })(), SEL=TODAY, MIGD=false;
   var OPEN={}, DRAFT={}, FOCUS=null, pending=0, failed=false, Q=Promise.resolve(), firstScroll=true;
   OPEN[TODAY]=1;
   var AK='hip:shift:author', CK='hip:shift:cache:';
@@ -790,9 +836,15 @@
   function loadCache(){ try{ var c=JSON.parse(localStorage.getItem(CK+mkey())||'null'); return c&&c.staff?c:null; }catch(e){ return null; } }
   function toast(t){ toastEl.textContent=t; toastEl.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){ toastEl.hidden=true; },3800); }
   function short(e){ var m=(e&&e.message)||String(e||''); return /Failed to fetch|NetworkError|Load failed/i.test(m)?'нет связи':m; }
-  function typing(){ var a=document.activeElement; return !!(a&&list.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')); }
+  function typing(){ var a=document.activeElement; return !!(a&&app.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')); }
   function cleanName(s){ s=String(s||'').replace(/\s+/g,' ').trim().slice(0,40); return s? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
   function hhmm(ts){ var d=new Date(ts); return isNaN(d)? '' : p2(d.getHours())+':'+p2(d.getMinutes()); }
+  var PAL=['#E0A07F','#8FBF7A','#7FB0D9','#C99AD9','#E6C56B','#7FCFC0','#E58FA0','#B8A18B'];
+  function pc(n){ var h=0; n=String(n).toLowerCase(); for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0; return PAL[h%PAL.length]; }
+  function rgba(hex,a){ var v=parseInt(hex.slice(1),16); return 'rgba('+(v>>16)+','+((v>>8)&255)+','+(v&255)+','+a+')'; }
+  var WDL=['воскресенье','понедельник','вторник','среду','четверг','пятницу','субботу'];
+  var WDN=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+  var MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   function groupBq(a){ var o={}; (a||[]).forEach(function(b){ (o[b.date]=o[b.date]||[]).push({id:b.id,title:b.title||''}); }); return o; }
 
   // ---------- загрузка ----------
@@ -803,12 +855,29 @@
     return HIP.sheet.get(URL_,{action:'month',from:r.from,to:r.to}).then(function(j){
       if(key!==mkey()||pending) return;
       S={staff:j.staff||{}, notes:j.notes||{}, bq:groupBq(j.banquets), names:j.names||[]};
-      state='ok'; upd=new Date(); saveCache(); paintStatus();
+      state='ok'; upd=new Date(); saveCache(); paintStatus(); migrateBanquets();
       if(sigOf()!==RSIG&&!typing()) render();
     }).catch(function(e){
       if(key!==mkey()) return;
       state='off'; paintStatus(); if(!typing()) render();
     });
+  }
+
+  // ---------- банкеты, созданные на этом телефоне до подключения таблицы, один раз уезжают в таблицу ----------
+  function migrateBanquets(){
+    if(MIGD||!URL_) return; MIGD=true;
+    var loc=[]; try{ loc=JSON.parse(localStorage.getItem('bqEvents1')||'[]'); }catch(e){}
+    if(!Array.isArray(loc)||!loc.length) return;
+    var MK='bqEvents1:mig', done=null; try{ done=localStorage.getItem(MK); }catch(e){}
+    if(done===URL_) return;
+    HIP.sheet.get(URL_,{action:'banquets'}).then(function(j){
+      var have={}; (j.banquets||[]).forEach(function(b){ have[b.id]=1; });
+      var p=Promise.resolve(); loc.forEach(function(e){
+        if(!e||!e.id||have[e.id]) return;
+        p=p.then(function(){ return HIP.sheet.post(URL_,{action:'bqSet',id:e.id,date:e.date||'',title:e.title||'',data:JSON.stringify({date:e.date||'',title:e.title||'',items:e.items||[]})}); });
+      });
+      return p;
+    }).then(function(){ try{ localStorage.setItem(MK,URL_); }catch(e){} load(true); }).catch(function(){ MIGD=false; });
   }
 
   // ---------- запись: по очереди, сразу показываем у себя ----------
@@ -839,6 +908,10 @@
       send({action:'noteAdd',id:n.id,date:date,author:n.a,text:n.t,ts:n.ts},null,function(){ S.notes[date]=(S.notes[date]||[]).filter(function(x){ return x.id!==n.id; }); if(!S.notes[date].length) delete S.notes[date]; DRAFT[date]=text; OPEN[date]=1; });
     };
     if(!author()) askAuthor(go); else go();
+  }
+  function addBanquet(date,title){
+    var id='bq'+uid(); (S.bq[date]=S.bq[date]||[]).push({id:id,title:title}); render(); saveCache();
+    send({action:'bqSet',id:id,date:date,title:title,data:JSON.stringify({date:date,title:title,items:[]})},null,function(){ S.bq[date]=(S.bq[date]||[]).filter(function(b){ return b.id!==id; }); if(!S.bq[date].length) delete S.bq[date]; });
   }
   function delNote(date,id){
     var gone=(S.notes[date]||[]).filter(function(n){ return n.id===id; })[0];
@@ -879,7 +952,7 @@
     if(pending){ cls+=' wait'; msg='Сохраняю…'; }
     else if(state==='loading'){ cls+=' wait'; msg='Загружаю…'; }
     else if(state==='off'){ cls+=' off'; msg='Нет связи с таблицей — показано сохранённое'; btn='Повторить'; }
-    else { msg='Обновлено в '+(upd?hhmm(upd):''); btn='Обновить'; }
+    else { var nb=0; for(var k in S.bq) nb+=S.bq[k].length; msg='Обновлено в '+(upd?hhmm(upd):'')+' · банкетов в месяце: '+nb; btn='Обновить'; }
     stEl.className=cls; stEl.appendChild(el('span','dot')); stEl.appendChild(el('span',null,msg)); stEl.appendChild(el('span','sp'));
     if(btn){ var b=el('button',null,btn); b.type='button'; b.addEventListener('click',function(){ load(false); }); stEl.appendChild(b); }
   }
@@ -910,7 +983,7 @@
     body.appendChild(el('div','sh-l','Кто работает'));
     if(staff.length){
       var ch=el('div','sh-chips');
-      staff.forEach(function(n){ var c=el('span','sh-chip'); c.appendChild(el('span',null,n)); var x=el('button',null,'✕'); x.type='button'; x.setAttribute('aria-label','Убрать '+n); x.addEventListener('click',function(){ delStaff(date,n); }); c.appendChild(x); ch.appendChild(c); });
+      staff.forEach(function(n){ var c=el('span','sh-chip'); c.style.background=rgba(pc(n),.18); var dt=el('i'); dt.style.background=pc(n); c.appendChild(dt); c.appendChild(el('span',null,n)); var x=el('button',null,'✕'); x.type='button'; x.setAttribute('aria-label','Убрать '+n); x.addEventListener('click',function(){ delStaff(date,n); }); c.appendChild(x); ch.appendChild(c); });
       body.appendChild(ch);
     } else body.appendChild(el('div','sh-none','Пока никого. Добавь ниже.'));
     var row=el('div','sh-add'), inp=el('input'); inp.type='text'; inp.maxLength=40; inp.placeholder='Имя'; inp.setAttribute('aria-label','Имя для смены'); inp.autocomplete='off';
@@ -924,10 +997,16 @@
     S.names.forEach(function(n){ if(!have[n.toLowerCase()]&&sug.indexOf(n)<0&&sug.length<8) sug.push(n); });
     if(sug.length){ var sg=el('div','sh-sug'); sug.forEach(function(n){ var b=el('button',null,'+ '+n); b.type='button'; b.addEventListener('click',function(){ addStaff(date,n); }); sg.appendChild(b); }); body.appendChild(sg); }
     // банкет
-    if(bq.length){
-      body.appendChild(el('div','sh-l','Банкет'));
-      bq.forEach(function(b){ var a=el('a','sh-bqrow'); a.href='banquet.html'; a.appendChild(el('span',null,b.title||'Без названия')); a.appendChild(el('i',null,'открыть')); body.appendChild(a); });
-    }
+    body.appendChild(el('div','sh-l','Банкет'));
+    if(!bq.length) body.appendChild(el('div','sh-none','На этот день банкетов нет.'));
+    bq.forEach(function(b){ var a=el('a','sh-bqrow'); a.href='banquet.html'; a.appendChild(el('span',null,b.title||'Без названия')); a.appendChild(el('i',null,'открыть')); body.appendChild(a); });
+    var bw=el('div'), bl=el('button','sh-link','＋ Банкет на этот день'); bl.type='button'; bw.appendChild(bl); body.appendChild(bw);
+    bl.addEventListener('click',function(){
+      bw.textContent=''; var rw=el('div','sh-add'), bi=el('input'); bi.type='text'; bi.maxLength=120; bi.placeholder='Например, свадьба, 40 гостей'; bi.autocomplete='off'; bi.setAttribute('aria-label','Название банкета');
+      var bb=el('button','sh-btn pri','Добавить'); bb.type='button'; rw.appendChild(bi); rw.appendChild(bb); bw.appendChild(rw); bi.focus();
+      function go(){ var v=bi.value.trim(); if(!v){ bi.focus(); return; } addBanquet(date,v); }
+      bb.addEventListener('click',go); bi.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+    });
     // передача смены
     body.appendChild(el('div','sh-l','Передача смены'));
     notes.forEach(function(n){
@@ -957,29 +1036,73 @@
     var b=el('button','sh-btn pri adm-only','Подключить таблицу'); b.type='button'; b.addEventListener('click',setupDialog); c.appendChild(b);
     return c;
   }
+  // ---------- календарь (как в Supershift, но по-нашему) ----------
+  function cellEl(date){
+    var d=parseInt(date.slice(8),10), wd=new Date(cur.y,cur.m,d).getDay();
+    var staff=S.staff[date]||[], notes=S.notes[date]||[], bq=S.bq[date]||[];
+    var c=el('button','sh-cell'+((wd===0||wd===6)?' we':'')+(date===TODAY?' today':'')+(date<TODAY?' past':'')+(bq.length?' bq':'')+(date===SEL?' sel':'')); c.type='button'; c.setAttribute('data-d',date);
+    c.setAttribute('aria-label',d+' '+MONG[cur.m]+(staff.length?': '+staff.join(', '):'')+(bq.length?', банкет':''));
+    var tp=el('div','sh-ct'); tp.appendChild(el('span','sh-cd',String(d)));
+    var mk=el('span','sh-mk'); if(notes.length) mk.appendChild(el('i','n')); if(bq.length) mk.appendChild(el('i','d')); tp.appendChild(mk); c.appendChild(tp);
+    if(staff.length){
+      var nm=el('div','sh-nm'), shown=staff.length>3?2:staff.length;
+      for(var i=0;i<shown;i++){ var s=el('span',null,staff[i]); s.style.background=rgba(pc(staff[i]),.22); s.style.color=pc(staff[i]); nm.appendChild(s); }
+      if(staff.length>shown) nm.appendChild(el('span','more','ещё '+(staff.length-shown)));
+      c.appendChild(nm);
+    }
+    c.addEventListener('click',function(){ selectDay(date); });
+    return c;
+  }
+  function renderPanel(){
+    panel.textContent=''; if(!SEL) return;
+    var q=SEL.split('-'), dt=new Date(+q[0],+q[1]-1,+q[2]), pn=el('div','sh-pn'), tt=el('div','sh-pt');
+    tt.appendChild(el('b',null,WDN[dt.getDay()]+', '+(+q[2])+' '+MONG[+q[1]-1])); if(SEL===TODAY) tt.appendChild(el('span','tg','сегодня'));
+    pn.appendChild(tt); fill(pn,SEL); panel.appendChild(pn);
+  }
+  function selectDay(date){
+    SEL=date; var old=grid.querySelector('.sh-cell.sel'); if(old) old.classList.remove('sel');
+    var c=grid.querySelector('.sh-cell[data-d="'+date+'"]'); if(c) c.classList.add('sel');
+    renderPanel(); try{ panel.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ panel.scrollIntoView(); }
+  }
+  function renderCal(r){
+    if(!SEL||SEL.slice(0,7)!==mkey()) SEL=(mkey()===TODAY.slice(0,7))?TODAY:ds(cur.y,cur.m,1);
+    var wd=el('div','sh-wd'); ['пн','вт','ср','чт','пт','сб','вс'].forEach(function(n,i){ wd.appendChild(el('span',i>4?'we':'',n)); }); grid.appendChild(wd);
+    var gr=el('div','sh-gr'), off=(new Date(cur.y,cur.m,1).getDay()+6)%7, k;
+    for(k=0;k<off;k++) gr.appendChild(el('div','sh-cell blank'));
+    for(var d=1; d<=r.n; d++) gr.appendChild(cellEl(ds(cur.y,cur.m,d)));
+    var tail=(7-((off+r.n)%7))%7; for(k=0;k<tail;k++) gr.appendChild(el('div','sh-cell blank'));
+    grid.appendChild(gr); renderPanel();
+  }
   function render(){
     var sy=window.scrollY, r=range(); monT.textContent=MON[cur.m]+' '+cur.y;
-    list.textContent='';
-    if(state==='nourl'){ list.appendChild(noUrlCard()); foot.hidden=true; RSIG=sigOf(); return; }
-    for(var d=1; d<=r.n; d++) list.appendChild(dayEl(ds(cur.y,cur.m,d)));
+    list.textContent=''; grid.textContent=''; panel.textContent='';
+    tools.hidden=(state==='nourl'||state==='init');
+    $('shVCal').className=VIEW==='cal'?'on':''; $('shVList').className=VIEW==='list'?'on':'';
+    $('shVCal').setAttribute('aria-selected',VIEW==='cal'); $('shVList').setAttribute('aria-selected',VIEW==='list');
+    if(state==='nourl'){ list.hidden=false; grid.hidden=panel.hidden=leg.hidden=true; list.appendChild(noUrlCard()); foot.hidden=true; RSIG=sigOf(); return; }
+    if(VIEW==='cal'){ list.hidden=true; grid.hidden=panel.hidden=leg.hidden=false; renderCal(r); }
+    else { list.hidden=false; grid.hidden=panel.hidden=leg.hidden=true; for(var d=1; d<=r.n; d++) list.appendChild(dayEl(ds(cur.y,cur.m,d))); }
     foot.hidden=false;
     window.scrollTo(0,sy);
     RSIG=sigOf();
-    if(FOCUS){ var f=list.querySelector('input[data-staff="'+FOCUS+'"]'); FOCUS=null; if(f) f.focus(); }
+    if(FOCUS){ var f=app.querySelector('input[data-staff="'+FOCUS+'"]'); FOCUS=null; if(f) f.focus(); }
   }
+  function setView(v){ VIEW=v; try{ localStorage.setItem('hip:shift:view',v); }catch(e){} render(); }
+  $('shVCal').addEventListener('click',function(){ setView('cal'); });
+  $('shVList').addEventListener('click',function(){ setView('list'); });
   function goMonth(dm){
     cur.m+=dm; if(cur.m<0){ cur.m=11; cur.y--; } if(cur.m>11){ cur.m=0; cur.y++; }
-    S=loadCache()||{staff:{},notes:{},bq:{},names:S.names||[]}; if(URL_) state='loading'; render(); paintStatus(); load(false);
+    SEL=''; S=loadCache()||{staff:{},notes:{},bq:{},names:S.names||[]}; if(URL_) state='loading'; render(); paintStatus(); load(false);
   }
   $('shPrev').addEventListener('click',function(){ goMonth(-1); });
   $('shNext').addEventListener('click',function(){ goMonth(1); });
   $('shToday').addEventListener('click',function(){
-    var same=(cur.y===NOW.getFullYear()&&cur.m===NOW.getMonth()); OPEN[TODAY]=1;
+    var same=(cur.y===NOW.getFullYear()&&cur.m===NOW.getMonth()); OPEN[TODAY]=1; SEL=TODAY;
     if(!same){ cur={y:NOW.getFullYear(),m:NOW.getMonth()}; S=loadCache()||{staff:{},notes:{},bq:{},names:S.names||[]}; if(URL_) state='loading'; render(); paintStatus(); load(false); }
     else render();
     scrollToday();
   });
-  function scrollToday(){ var t=list.querySelector('.sh-day.today'); if(t) window.scrollTo(0,Math.max(0,t.getBoundingClientRect().top+window.scrollY-70)); }
+  function scrollToday(){ var t=(VIEW==='cal')? grid.querySelector('.sh-cell.today') : list.querySelector('.sh-day.today'); if(t) window.scrollTo(0,Math.max(0,t.getBoundingClientRect().top+window.scrollY-(VIEW==='cal'?120:70))); }
   $('shSetup').addEventListener('click',setupDialog);
   if(window.HIP) HIP.onChange=function(){ render(); };
 
