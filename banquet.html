@@ -657,6 +657,7 @@
   .count, #count{font-size:.8rem;}
   :root{--muted:#C9B4A2;}
 </style>
+<style id="nx-bqs">.bq-sync{margin:0 2px var(--sp-3); font-size:.72rem; line-height:1.4; color:var(--muted);} .bq-sync[hidden]{display:none;}</style>
 </head>
 <body>
 <script>
@@ -820,6 +821,7 @@
 </div></div>
 <div class="bq-toast" id="bqToast" hidden></div>
 <datalist id="bqSup"></datalist><datalist id="bqCountry"></datalist>
+<script src="core.js"></script>
 <script>
 (function(){
   // ---------- Предстоящие банкеты: список хранится в браузере этого устройства ----------
@@ -866,6 +868,62 @@
   function save(){
     try{ localStorage.setItem(KEY, JSON.stringify(EV)); }
     catch(e){ if(!memOnly){ memOnly=true; toast('Браузер не даёт сохранить список — он пропадёт при закрытии страницы'); } }
+    touch();
+  }
+
+  // ----- общий список: те же банкеты видят и правят все (Google-таблица); без неё работает как раньше, только на этом телефоне -----
+  var DK=KEY+':dirty', XK=KEY+':del', MK=KEY+':mig';
+  var BU='', synced=false, SNAP={}, TMR=null, busy=false, again=false, SYNC='';
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function readDel(){ try{ var a=JSON.parse(lsGet(XK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function evJson(e){ return JSON.stringify({date:e.date,title:e.title,items:e.items}); }
+  function setSync(m){ SYNC=m; var s=document.getElementById('bqSync'); if(s){ s.textContent=m; s.hidden=!m; } }
+  function touch(){
+    if(!BU) return;
+    lsSet(DK,'1'); clearTimeout(TMR); TMR=setTimeout(flush,700);
+  }
+  function flush(){
+    if(!BU||!synced) return;
+    if(busy){ again=true; return; }
+    var del=readDel(); Object.keys(SNAP).forEach(function(id){ if(!byId(id)&&del.indexOf(id)<0) del.push(id); }); lsSet(XK,del.length?JSON.stringify(del):null);
+    var ops=[]; EV.forEach(function(e){ var j=evJson(e); if(SNAP[e.id]!==j) ops.push({e:e,j:j}); });
+    if(!ops.length&&!del.length){ lsSet(DK,null); setSync('Список общий — его видят все'); return; }
+    busy=true; setSync('Сохраняю в общий список…');
+    var p=Promise.resolve(), fail=null;
+    del.forEach(function(id){ p=p.then(function(){ return HIP.sheet.post(BU,{action:'bqDel',id:id}); }).then(function(){ delete SNAP[id]; lsSet(XK,JSON.stringify(readDel().filter(function(x){ return x!==id; }))); }); });
+    ops.forEach(function(o){ p=p.then(function(){ return HIP.sheet.post(BU,{action:'bqSet',id:o.e.id,date:o.e.date||'',title:o.e.title||'',data:o.j}); }).then(function(){ SNAP[o.e.id]=o.j; }); });
+    p.catch(function(e){ fail=e; }).then(function(){
+      busy=false;
+      if(fail){ var m=(fail&&fail.message)||''; setSync('Нет связи с общим списком — изменения сохранены на этом телефоне и отправятся позже'); if(!/Failed|Load failed|Network/i.test(m)) toast('Не отправилось в общий список: '+m); clearTimeout(TMR); TMR=setTimeout(flush,15000); return; }
+      if(again){ again=false; flush(); return; }
+      var rest=0; EV.forEach(function(e){ if(SNAP[e.id]!==evJson(e)) rest++; });
+      if(!rest&&!readDel().length){ lsSet(DK,null); setSync('Список общий — его видят все'); } else flush();
+    });
+  }
+  function typingIn(){ var a=document.activeElement; return !!(a&&L.contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')); }
+  function pull(){
+    if(!BU||busy) return Promise.resolve();
+    return HIP.sheet.get(BU,{action:'banquets'}).then(function(j){
+      if(busy) return;
+      var remote={}, dels=readDel(), dirty=!!lsGet(DK), mig=(lsGet(MK)!==BU), local={}; EV.forEach(function(e){ local[e.id]=e; });
+      (j.banquets||[]).forEach(function(r){
+        try{ var d=JSON.parse(r.data||'{}'); var c=clean([{id:r.id,date:d.date||r.date,title:d.title!=null?d.title:r.title,items:d.items||[]}])[0]; if(c) remote[r.id]=c; }catch(e){}
+      });
+      var out=[], keep=dirty||mig;
+      Object.keys(remote).forEach(function(id){ SNAP[id]=evJson(remote[id]); if(dels.indexOf(id)>=0) return; out.push(keep&&local[id]?local[id]:remote[id]); });
+      if(keep) EV.forEach(function(e){ if(!remote[e.id]) out.push(e); });   // свои, которых в общем списке ещё нет, уйдут туда
+      var before=JSON.stringify(EV); EV=out; synced=true; lsSet(MK,BU);
+      try{ localStorage.setItem(KEY,JSON.stringify(EV)); }catch(e){}
+      setSync('Список общий — его видят все');
+      if(JSON.stringify(EV)!==before&&layer===1&&!typingIn()) render();
+      flush();
+    }).catch(function(){ if(BU) setSync(synced?'Нет связи с общим списком — показано сохранённое':'Нет связи с общим списком — показано сохранённое на этом телефоне'); });
+  }
+  function startSync(){
+    if(!window.HIP||!HIP.sheet) return;
+    BU=HIP.sheet.cachedUrl(); if(BU) pull();
+    HIP.sheet.url().then(function(u){ if(u!==BU){ BU=u; synced=false; SNAP={}; if(u) pull(); else setSync(''); } });
   }
 
   // ----- меню берём прямо со страницы: что поменяешь в меню, то и подхватится -----
@@ -960,7 +1018,7 @@
   window.addEventListener('popstate',function(){ if(!selfPop && pushed>0) pushed--; selfPop=false; popLayer(); });
   $('bqClose').addEventListener('click',uiBack);
   $('bqAddClose').addEventListener('click',uiBack);
-  openBtn.addEventListener('click',function(){ if(layer) return; newOpen=false; layer=1; lock(); slideIn(L, document.body); render(); SC.scrollTop=0; push(1); });
+  openBtn.addEventListener('click',function(){ if(layer) return; newOpen=false; layer=1; lock(); slideIn(L, document.body); render(); SC.scrollTop=0; push(1); pull(); });
 
   // ----- итоги и текст для копирования -----
   function totals(ev){
@@ -1002,6 +1060,7 @@
   }
   function render(){
     var st=SC.scrollTop; LB.textContent='';
+    var sy=el('p','bq-sync',SYNC); sy.id='bqSync'; if(!SYNC) sy.hidden=true; LB.appendChild(sy);
     if(newOpen) LB.appendChild(newForm());
     else { var nb=el('button','bq-btn pri wide','+ Новый банкет'); nb.type='button'; nb.addEventListener('click',function(){ newOpen=true; render(); }); nb.style.marginBottom='var(--sp-4)'; LB.appendChild(nb); }
 
@@ -1161,6 +1220,7 @@
     });
     setTimeout(function(){ name.focus(); },60);
   }
+  startSync();
 })();
 </script>
 <script>

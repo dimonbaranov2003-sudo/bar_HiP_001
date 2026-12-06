@@ -160,6 +160,32 @@
     s.textContent='.hip-ov{position:fixed;inset:0;z-index:300;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}.hip-sh{width:100%;max-width:520px;box-sizing:border-box;background:var(--bg,#241611);color:var(--ink,#F4ECDF);border-radius:12px 12px 0 0;border-top:1px solid var(--row-line,rgba(232,181,126,.26));padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.45}.hip-sh h3{margin:0;font:700 1.15rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif}.hip-sh p{margin:0;font-size:.86rem;line-height:1.45;color:var(--muted,#C9B4A2);word-break:break-word}.hip-sh label{font-size:.78rem;font-weight:500;color:var(--muted,#C9B4A2);margin-bottom:-4px}.hip-sh input{width:100%;box-sizing:border-box;height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:inherit;font:500 1rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;padding:0 12px;-webkit-appearance:none;appearance:none}.hip-sh input:focus{outline:none;border-color:var(--accent,#C88A4E);box-shadow:0 0 0 2px rgba(200,138,78,.35)}.hip-sh button{height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:var(--ink,#F4ECDF);font:500 .92rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;box-shadow:none}.hip-sh button.main{background:var(--accent,#C88A4E);border-color:transparent;color:var(--bg,#241611);font-weight:600}.hip-sh .err{color:#E58B80;font-size:.82rem}';
     document.head.appendChild(s);
   }
+  // ---------- Google-таблица: график, передача смены, общие банкеты ----------
+  // Адрес скрипта лежит в data/shifts.json (его вносит админ один раз) и дублируется в браузере, чтобы страницы открывались сразу.
+  var SU='hip:sheetUrl:'+CFG.repo;
+  function sheetJson(r){ return r.json().then(function(j){ if(!j||j.ok===false) throw new Error((j&&j.error)||'Таблица ответила ошибкой'); return j; }); }
+  HIP.sheet={
+    path:'data/shifts.json',
+    cachedUrl:function(){ return ls(SU)||''; },
+    valid:function(u){ return /^https:\/\/script\.google\.com\/macros\/s\/[^\s?#]+\/exec$/.test(String(u||'').trim()); },
+    url:function(){
+      return HIP.read('data/shifts.json').then(function(d){ var u=(d&&d.shiftUrl)||''; ls(SU,u||null); return u; })
+        .catch(function(){ return ls(SU)||''; });
+    },
+    setUrl:function(u){
+      u=String(u||'').trim();
+      return HIP.update(function(st){ st.shiftUrl=u; return st; },'data/shifts.json').then(function(){ ls(SU,u||null); return u; });
+    },
+    get:function(u,params){
+      var q=[]; for(var k in params) q.push(encodeURIComponent(k)+'='+encodeURIComponent(params[k]));
+      return fetch(u+(u.indexOf('?')<0?'?':'&')+q.join('&'),{cache:'no-store'}).then(sheetJson);
+    },
+    post:function(u,body){
+      // text/plain — «простой» запрос: без предварительной проверки CORS, которую скрипты Google не отрабатывают
+      return fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(sheetJson);
+    }
+  };
+
   HIP.dialog=function(html){
     injectCss(); var ov=document.createElement('div'), sh=document.createElement('div'); ov.className='hip-ov'; sh.className='hip-sh'; sh.innerHTML=html; ov.appendChild(sh); document.body.appendChild(ov);
     function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
