@@ -1205,7 +1205,7 @@
     if(!HIP.isAdmin()){ spShowMsg('Нужен админ-режим: вернись назад, нажми на подпись d.b wish и войди по ключу.',true); return; }
     saving=true; spSave.disabled=true; spSave.textContent='Сохраняю…'; spShowMsg('');
     var now=new Date().toISOString(), rows=draft.map(function(x,i){ var r={id:'s'+Date.now().toString(36)+i,t:now,k:x.key,n:x.name,q:x.q}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.doc){ r.doc=x.doc; r.dn=x.dn; r.fq=x.fq; if(x.cm) r.cm=x.cm; } return r; }), smap={};
-    draft.forEach(function(x){ if(x.map&&x.map.ut) smap[x.map.ut]={k:x.map.k,m:x.map.m}; });
+    draft.forEach(function(x){ if(x.map&&x.map.ut) smap[x.map.ut]={k:x.map.k,m:x.map.m,n:x.map.n}; });
     HIP.update(function(s){ s.supplies=(s.supplies||[]).concat(rows); if(Object.keys(smap).length) s.supMap=Object.assign({},s.supMap||{},smap); return s; }).then(function(res){
       st=res; draft=[]; saving=false; spSave.disabled=false; render(); renderDraft(); renderLog(); spShowMsg('Поставка сохранена, остатки обновлены.'); SPSC.scrollTop=0;
     }).catch(function(e){ saving=false; spSave.disabled=false; renderDraft(); spShowMsg((e&&e.message)||'Не получилось сохранить.',true); });
@@ -1428,7 +1428,7 @@
       if(!qq){ bad.push(r.name+': '+(P(r.fact)===null?'нет количества':'укажи, сколько '+o.u+' в одной «'+(ivBase(r.unit)||'ед.')+'»')); return; }
       if(!(qq.q>0)){ zero++; return; }
       var lit=o.u==='л';
-      add.push({key:r.key,name:o.name,u:o.u,b:lit?qq.f:null,v:lit?qq.m:null,q:qq.q,doc:IV.meta.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),map:{ut:r.ut,k:r.key,m:qq.m}});
+      add.push({key:r.key,name:o.name,u:o.u,b:lit?qq.f:null,v:lit?qq.m:null,q:qq.q,doc:IV.meta.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),map:{ut:r.ut,k:r.key,m:qq.m,n:r.name}});
     });
     if(bad.length){ ivShowMsg('Не всё готово — '+bad.slice(0,3).join('; ')+(bad.length>3?' и ещё '+(bad.length-3):'')+'. Выбери позицию или нажми «Не вносить».'); return; }
     if(!add.length){ ivShowMsg('Нечего вносить: по всем позициям количество 0 или они отмечены «Не вносить».'); return; }
@@ -1573,7 +1573,7 @@
     w.forEach(function(x){ if(x.length<3||STOPW[x]||/^\d+$/.test(x)) return; var s5=x.slice(0,5); if(out.indexOf(s5)<0) out.push(s5); });
     return out;
   }
-  var GMAP=[[/^виски/,['Виски']],[/^водка/,['Водка']],[/^джин/,['Джин']],[/^коньяк/,['Коньяк']],[/^ром/,['Ром']],[/^текила/,['Текила']],[/^чача/,['Чача']],[/^белое вино/,['Вино Белое','Вино Российские','Вино Десертное']],[/^красное вино/,['Вино Красное','Вино Российские','Вино в керамике']],[/^игристое/,['Вино Игристое']],[/^пиво бутылочное|^пиво вместо крана/,['Пиво бутылочное']],[/^пиво разливное/,['Пиво разливное']],[/^минеральная вода|^лимонад|^б\/а|^морс/,['Напитки б/а']],[/^аперитив/,['Аперитив']],[/^ликер/,['Ликер']],[/^настойка/,['Настойка']]];
+  var GMAP=[[/^виски/,['Виски']],[/^водка/,['Водка']],[/^джин/,['Джин']],[/^коньяк/,['Коньяк']],[/^ром/,['Ром']],[/^текила/,['Текила']],[/^чача/,['Чача']],[/^белое вино/,['Вино Белое','Вино Российские','Вино Десертное']],[/^красное вино/,['Вино Красное','Вино Российские','Вино в керамике']],[/^игристое/,['Вино Игристое']],[/^пиво бутылочное|^пиво вместо крана/,['Пиво бутылочное']],[/^пиво разливное/,['Пиво разливное']],[/^минеральная вода|^лимонад|^б\/а|^морс/,['Напитки б/а']],[/^домашнее вино/,['Вино Красное','Вино Белое','Вино в керамике']],[/^аперитив/,['Аперитив']],[/^ликер/,['Ликер']],[/^настойка/,['Настойка']]];
   function groupsFor(g){ var n=nrm(g); for(var i=0;i<GMAP.length;i++) if(GMAP[i][0].test(n)) return GMAP[i][1].map(norm); return null; }
   function volL(s){
     var n=String(s), m=/(\d+[.,]?\d*)\s*мл/i.exec(n); if(m) return parseFloat(m[1].replace(',','.'))/1000;
@@ -1581,30 +1581,129 @@
     m=/(?:^|\s)(0[.,]\d{1,3})(?=[\s.,]|$)/.exec(n); if(m) return parseFloat(m[1].replace(',','.'));
     return null;
   }
-  function portionFor(o,dish){ if(o.u==='л') return volL(dish); if(o.u==='шт') return 1; return null; }
-  function buildOpts(){ slOpts=spOptions().map(function(o){ o.tk=toks(o.name); return o; }); slOptMap={}; slOpts.forEach(function(o){ slOptMap[o.key]=o; }); }
+  function portionFor(o,dish,auto){ if(o.u==='л'){ var v=volL(dish); if(!v&&auto&&SPIRITS[norm(o.g)]) v=0.05; return v; } if(o.u==='шт') return 1; return null; }   // у крепкого без объёма в названии — стандартные 50 мл (только в подсказке)
+  var SPIRITS={'виски':1,'водка':1,'джин':1,'коньяк':1,'ром':1,'текила':1,'чача':1,'ликер':1,'настойка':1,'аперитив':1,'вермут':1}, slLearn=[];
+  function buildOpts(){
+    var al={}; Object.keys((st&&st.supMap)||{}).forEach(function(u){ var m=st.supMap[u]; if(m&&m.n&&m.k){ var t=toks(m.n); if(t.length) (al[m.k]=al[m.k]||[]).push(t); } });   // названия из принятых накладных
+    slOpts=spOptions().map(function(o){
+      o.tk=toks(o.name); o.al=al[o.key]||[]; o.live=false;
+      try{ o.live=(T.sup[o.key]||0)>0||cur(o.key,o.base||0)>0; }catch(e){}   // есть в остатках или была поставка
+      return o;
+    });
+    slOptMap={}; slOpts.forEach(function(o){ slOptMap[o.key]=o; });
+    slLearn=[]; var sm=(st&&st.salesMap)||{};   // уже настроенные блюда: подсказка для похожих (другой объём той же позиции)
+    Object.keys(sm).forEach(function(k){
+      var m=sm[k], i=k.indexOf(' | '); if(!m||!m.c||i<0) return;
+      var d=k.slice(i+3); if(!m.c.every(function(c){ return slOptMap[c.k]; })) return;
+      slLearn.push({k:k,g:k.slice(0,i),sig:toks(d).sort().join(' '),vol:volL(d),c:m.c});
+    });
+  }
   function presetIgn(r){ return /^сок в асс/.test(nrm(r.g))||/клюквенно-брусничный морс/.test(nrm(r.d)); }   // дубли: тот же расход уже в строках «Сок в ассортименте» и «Морс»
-  function suggest(r){
-    var dt=toks(r.d); if(!dt.length) return null;
-    var gr=groupsFor(r.g), exact=[], inDish=[], container=[];
-    if(!gr) return null;   // для групп вроде коктейлей, кофе, лимонадов подсказок нет: там нужен состав
+  // ---------- ТТК: коктейли, лимонады и премиксы из общего файла data/ttk.json ----------
+  var TTK=null; try{ TTK=HIP.cached(HIP.ttkPath); }catch(e){}
+  var TT_LBL={cocktail:'Коктейль',set:'Сет',lemonade:'Лимонад',premix:'Премикс'};
+  function ttkKey(s){ return norm(String(s||'')).replace(/[^a-zа-я0-9]+/g,' ').replace(/(\d)\s+мл/g,'$1мл').replace(/\s*премикс\s*/g,' ').replace(/\s+/g,' ').trim(); }
+  function ttkList(){ return (TTK&&TTK.cards||[]).filter(function(c){ return c&&c.id&&c.name; }); }
+  function ttkById(id){ var a=ttkList(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
+  function dishMl(d){ var v=volL(d); return v?Math.round(v*1000):0; }
+  // премикс → карточка, из которой он сделан (для лимонадов с двумя объёмами берём ту, что совпала по объёму блюда)
+  function ttkSource(c,dish){
+    if(!c||c.type!=='premix') return c;
+    var rows=HIP.ttkSrcs(c)||[], src=rows[0]?ttkById(rows[0].c):null, base=ttkKey(c.name), ml=dishMl(dish);
+    if(ml) ttkList().forEach(function(x){ if(x.type==='lemonade'&&ttkKey(x.name).indexOf(base+' ')===0&&ttkKey(x.name).indexOf(ml+'мл')>-1) src=x; });
+    return src;
+  }
+  // что списывать на одну порцию карточки: только то, что есть в остатках; лёд, воду и «полуфабрикаты» без остатков отдельно не считаем
+  function ttkComps(id){
+    var rows=[]; try{ rows=HIP.ttkExpand(TTK,id,1); }catch(e){}
+    var by={}, comps=[], miss=[];
+    rows.forEach(function(r){
+      var o=r.k&&slOptMap[r.k];
+      if(o&&((r.u==='шт')===(o.u==='шт'))&&r.sq>0){ if(by[r.k]) by[r.k].q+=r.sq; else { by[r.k]={k:r.k,q:r.sq}; comps.push(by[r.k]); } }
+      else if(!/^(лед|вода)/.test(norm(r.n))&&miss.indexOf(r.n)<0) miss.push(r.n);
+    });
+    comps.forEach(function(c){ c.q=Math.round(c.q*10000)/10000; });
+    return {comps:comps,miss:miss};
+  }
+  function ttkWords(s){ return ttkKey(s).split(' ').filter(function(w){ return w&&!/^\d+(мл|л)?$/.test(w); }); }
+  function ttkMatch(r){
+    var k=ttkKey(r.d), ml=dishMl(r.d), dw=ttkWords(r.d).sort().join(' '), hit=null;
+    ttkList().forEach(function(c){ if(!hit&&c.type!=='premix'&&ttkKey(c.name)===k) hit=c; });   // сначала точное совпадение названия
+    if(!hit&&dw) ttkList().forEach(function(c){   // потом те же слова в другом порядке и тот же объём
+      if(hit||c.type==='premix'||ttkWords(c.name).sort().join(' ')!==dw) return;
+      var cm=(/(\d+)мл/.exec(ttkKey(c.name))||[])[1]; if(!ml||!cm||+cm===ml) hit=c;
+    });
+    if(!hit) return null;
+    var t=ttkComps(hit.id); if(!t.comps.length) return null;
+    return {c:t.comps,why:'по ТТК «'+hit.name+'»',miss:t.miss};
+  }
+  function ttkRank(d,q){
+    var dw=ttkWords(d), qw=ttkKey(q||'').split(' ').filter(Boolean), out=[];
+    ttkList().forEach(function(c){
+      var ck=ttkKey(c.name), cw=ttkWords(c.name), sc=0;
+      if(qw.length){ if(!qw.every(function(w){ return ck.indexOf(w)>-1; })) return; sc=1; }
+      else { dw.forEach(function(w){ if(cw.indexOf(w)>-1) sc++; }); if(!sc) return; }
+      out.push({c:c,sc:sc});
+    });
+    out.sort(function(a,b){ return b.sc-a.sc; }); return out.map(function(x){ return x.c; });
+  }
+
+  // кандидаты по названию: чем больше слов блюда есть в названии позиции, тем выше; в остатках и с тем же объёмом — выше
+  function cands(r){
+    var dt=toks(r.d), gr=groupsFor(r.g), dv=volL(r.d), out=[]; if(!dt.length) return out;
+    if(!gr&&/коктейл|дет\. бар|акци/.test(nrm(r.g))) return out;   // составные блюда: подсказывать нечего, нужен рецепт
     slOpts.forEach(function(o){
       if(gr&&gr.indexOf(norm(o.g))<0) return;
+      var best=null;
+      [o.tk].concat(o.al).forEach(function(it){
+        if(!it.length) return; var hit=0; dt.forEach(function(x){ if(it.indexOf(x)>-1) hit++; }); if(!hit) return;
+        var cover=hit/dt.length, ic=hit/it.length, sc=cover*10+ic*3; if(!best||sc>best.sc) best={sc:sc,cover:cover,hit:hit};
+      });
+      if(!best||(!gr&&best.cover<0.5)) return;
+      var ov=volL(o.name); if(dv&&ov){ if(Math.abs(dv-ov)<0.011) best.sc+=2; else best.sc-=2; }
+      if(o.live) best.sc+=1.5;
+      if(/керамик|кувшин/.test(norm(o.name))&&!/керамик|кувшин|домаш/.test(norm(r.d))) best.sc-=1.5;   // кувшин и керамика — не бокальная позиция
+      out.push({o:o,sc:best.sc,cover:best.cover,hit:best.hit});
+    });
+    out.sort(function(x,y){ return y.sc-x.sc; }); return out;
+  }
+  function learned(r){
+    var sig=toks(r.d).sort().join(' '), g=nrm(r.g), dv=volL(r.d); if(!sig) return null;
+    for(var i=0;i<slLearn.length;i++){ var L=slLearn[i]; if(L.sig!==sig||L.g!==g||L.k===r.key) continue;
+      var ok=true, cs=L.c.map(function(c){ var o=slOptMap[c.k], q=c.q; if(o.u==='л'&&L.vol&&dv&&L.vol!==dv) q=Math.round(q*dv/L.vol*10000)/10000; else if(o.u==='л'&&L.vol!==dv&&(!L.vol||!dv)) ok=false; return {k:c.k,q:q}; });
+      if(ok) return {c:cs,why:'как у похожего блюда'};
+    }
+    return null;
+  }
+  function suggest(r){
+    var l=learned(r); if(l) return l;
+    var tm=ttkMatch(r); if(tm) return tm;
+    var dt=toks(r.d); if(!dt.length) return null;
+    var gr=groupsFor(r.g), exact=[], inDish=[], container=[];
+    if(!gr) return null;   // для групп вроде коктейлей и кофе подсказок нет: там нужен состав
+    slOpts.forEach(function(o){
+      if(gr.indexOf(norm(o.g))<0) return;
       var it=o.tk; if(!it.length) return;
       var allDish=dt.every(function(x){ return it.indexOf(x)>-1; }), allItem=it.every(function(x){ return dt.indexOf(x)>-1; });
       if(allDish&&allItem) exact.push(o); else if(allItem){ if(it.length>=2||dt.length<=2) inDish.push(o); } else if(allDish) container.push(o);
     });
-    var best=exact.length===1?exact[0]:(!exact.length&&inDish.length===1?inDish[0]:(!exact.length&&!inDish.length&&container.length===1?container[0]:null));
+    var best=exact.length===1?exact[0]:(!exact.length&&inDish.length===1?inDish[0]:(!exact.length&&!inDish.length&&container.length===1?container[0]:null)), why='по названию';
+    if(!best){   // несколько похожих: выбираем ту, что есть в остатках / поставках, или явного лидера по словам и объёму
+      var cs=cands(r), full=cs.filter(function(c){ return c.cover===1; });
+      if(full.length===1) best=full[0].o;
+      else if(full.length>1){ var lv=full.filter(function(c){ return c.o.live; }); if(lv.length===1){ best=lv[0].o; why='есть в остатках'; } }
+      else if(cs.length&&cs[0].hit>=2&&(cs.length===1||cs[0].sc-cs[1].sc>=2)) best=cs[0].o;
+    }
     if(!best) return null;
-    var q=portionFor(best,r.d);
-    return [{k:best.key,q:(q>0?q:null)}];
+    var q=portionFor(best,r.d,true);
+    return {c:[{k:best.key,q:(q>0?q:null)}],why:why};
   }
   function effective(r){
     var m=mapDraft[r.key]||((st.salesMap||{})[r.key]);
     if(m){ if(m.ign) return {s:'ign',m:m}; if(m.c&&m.c.length&&m.c.every(function(c){ return slOptMap[c.k]; })) return {s:'ok',m:m}; }
     if(presetIgn(r)) return {s:'ign',m:{ign:1}};
-    var sg=suggest(r); if(sg){ if(sg[0].q>0) return {s:'sug',m:{c:sg}}; return {s:'none',pre:sg}; }
-    return {s:'none'};
+    var sg=suggest(r); if(sg){ if(sg.c.every(function(c){ return c.q>0; })) return {s:'sug',m:{c:sg.c},why:sg.why,miss:sg.miss}; return {s:'none',pre:sg.c,cd:cands(r)}; }
+    return {s:'none',cd:cands(r)};
   }
   function fmtQ(k,q){ var o=slOptMap[k]; if(!o) return fmt(q); if(o.u==='л') return q<1?fmt(Math.round(q*1000))+' мл':fmt(r3(q))+' л'; if(o.u==='кг') return q<1?fmt(Math.round(q*1000))+' г':fmt(r3(q))+' кг'; return fmt(r3(q))+' '+o.u; }
   function dispUnit(o){ return o.u==='л'?'мл':(o.u==='кг'?'г':o.u); }
@@ -1619,9 +1718,10 @@
     var b=el('button','sl-row s-'+r.eff.s); b.type='button';
     var tx=el('div','sl-t'); tx.appendChild(el('span','',r.d));
     var sub=r.g.replace(/\.$/,'');
-    if(r.eff.s==='ok'||r.eff.s==='sug') sub+=' · '+r.eff.m.c.map(function(c){ var o=slOptMap[c.k]; return '−'+fmtQ(c.k,c.q*r.c)+' '+(o?o.name:c.k); }).join(', ');
+    if(r.eff.s==='ok'||r.eff.s==='sug') sub+=' · '+r.eff.m.c.map(function(c){ var o=slOptMap[c.k]; return '−'+fmtQ(c.k,c.q*r.c)+' '+(o?o.name:c.k); }).join(', ')+(r.eff.s==='sug'&&r.eff.why?' ('+r.eff.why+')':'')+(r.eff.s==='sug'&&r.eff.miss&&r.eff.miss.length?'. Не из остатков: '+r.eff.miss.join(', '):'');
     else if(r.eff.s==='ign') sub+=' · не списывается';
     else if(r.eff.pre) sub+=' · '+(slOptMap[r.eff.pre[0].k]?slOptMap[r.eff.pre[0].k].name:'')+': укажи, сколько на порцию';
+    else if(r.eff.cd&&r.eff.cd.length) sub+=' · похоже: '+r.eff.cd[0].o.name+(r.eff.cd.length>1?' и ещё '+(r.eff.cd.length-1):'')+'. Выбери';
     else sub+=' · нужно выбрать, что списывать';
     tx.appendChild(el('small','',sub));
     var c=el('span','sl-c'); c.appendChild(document.createTextNode('× '+fmt(r.c))); b.appendChild(tx); b.appendChild(c);
@@ -1643,7 +1743,9 @@
   // --- настройка одного блюда ---
   function slEditOpen(r){
     var m=(r.eff.s==='ok'||r.eff.s==='sug')?r.eff.m:(r.eff.pre?{c:r.eff.pre}:null);
-    ed={row:r,comps:(m?m.c:[]).map(function(c){ return {k:c.k,val:c.q>0?String(toDisp(slOptMap[c.k],c.q)).replace('.',','):''}; })};
+    var cl=cands(r).slice(0,5).map(function(c){ return c.o; });
+    if(!cl.length){ var gr=groupsFor(r.g), gi=gr?slOpts.filter(function(o){ return gr.indexOf(norm(o.g))>-1; }):[]; if(gi.length&&gi.length<=6) cl=gi; }   // в маленькой группе (пиво на розлив и т.п.) показываем все позиции
+    ed={row:r,cd:cl,comps:(m?m.c:[]).map(function(c){ return {k:c.k,val:c.q>0?String(toDisp(slOptMap[c.k],c.q)).replace('.',','):''}; })};
     spLayer=2; try{ history.pushState({sp:2},''); spPushed++; }catch(e){}
     slEditBuild(); slEdit.hidden=false; slPick.hidden=true; slList.hidden=true; slInfo.hidden=true; slDock.hidden=true; SLSC.scrollTop=0;
   }
@@ -1658,6 +1760,34 @@
       var inp=el('input','sp-in'); inp.type='text'; inp.setAttribute('inputmode','decimal'); inp.setAttribute('autocomplete','off'); inp.value=c.val; inp.addEventListener('input',function(){ c.val=inp.value; });
       row.appendChild(inp); row.appendChild(el('span','u',o?dispUnit(o):'')); var rm=el('button','sp-rm','×'); rm.type='button'; rm.addEventListener('click',function(){ ed.comps.splice(i,1); slEditBuild(); }); row.appendChild(rm); slEdit.appendChild(row);
     });
+    if(ed.tk) slEdit.appendChild(el('p','sp-hint','Взято из ТТК «'+ed.tk.name+'», на одну порцию.'+(ed.tk.miss.length?' Не из остатков, поэтому не списывается: '+ed.tk.miss.join(', ')+'.':'')));
+    if(ttkList().length){
+      slEdit.appendChild(el('span','sp-lbl','Взять состав из ТТК'));
+      var tw=el('div','search'), tq=el('input'); tq.type='search'; tq.placeholder='Коктейль, лимонад или премикс'; tq.setAttribute('autocomplete','off'); tw.appendChild(tq); slEdit.appendChild(tw);
+      var tr=el('div'); slEdit.appendChild(tr);
+      var drawT=function(){
+        tr.innerHTML=''; var list=ttkRank(ed.row.d,tq.value).slice(0,tq.value?12:4);
+        if(!list.length&&tq.value) tr.appendChild(el('p','sp-hint','В ТТК такого нет.'));
+        list.forEach(function(c){
+          var b=el('button','sp-row'); b.type='button'; b.appendChild(el('span','sp-n',c.name)); b.appendChild(el('span','sp-g',TT_LBL[c.type]||'ТТК'));
+          b.addEventListener('click',function(){
+            var src=ttkSource(c,ed.row.d), t=src?ttkComps(src.id):null;
+            if(!t||!t.comps.length){ slShow('В этой ТТК нет позиций из остатков.','err'); return; }
+            slShow(''); ed.comps=t.comps.map(function(x){ return {k:x.k,val:String(toDisp(slOptMap[x.k],x.q)).replace('.',',')}; });
+            ed.tk={name:src===c?c.name:c.name+' → '+src.name,miss:t.miss}; slEditBuild();
+          }); tr.appendChild(b);
+        });
+      };
+      tq.addEventListener('input',drawT); drawT();
+    }
+    var have={}; ed.comps.forEach(function(c){ have[c.k]=1; }), cd=ed.cd.filter(function(o){ return !have[o.key]; });
+    if(cd.length){
+      slEdit.appendChild(el('span','sp-lbl','Похоже по названию'));
+      cd.forEach(function(o){
+        var b=el('button','sp-row'); b.type='button'; b.appendChild(el('span','sp-n',o.name)); b.appendChild(el('span','sp-g',o.g+' · '+o.u+(o.live?' · есть в остатках':'')));
+        b.addEventListener('click',function(){ var pq=portionFor(o,ed.row.d,true); ed.comps.push({k:o.key,val:pq>0?String(toDisp(o,pq)).replace('.',','):''}); slEditBuild(); }); slEdit.appendChild(b);
+      });
+    }
     slEdit.appendChild(el('span','sp-lbl','Добавить позицию'));
     var wrap=el('div','search'), q=el('input'); q.type='search'; q.placeholder='Найти позицию'; q.setAttribute('autocomplete','off'); wrap.appendChild(q); slEdit.appendChild(wrap);
     var res=el('div'); slEdit.appendChild(res);
@@ -1741,6 +1871,7 @@
     if(!HIP.isAdmin()){ HIP.adminDialog(slOpen); return; }
     if(!st||!st.baseline){ HIP.dialog('<h3>Данных пока нет</h3><p>Сначала отправь инвенту, потом можно загружать продажи.</p>'); return; }
     rep=null; mapDraft={}; ed=null; slBlock=''; slShow(''); slEdit.hidden=true; slPick.hidden=false; slList.hidden=false; slInfo.hidden=false; buildOpts(); renderRep(); renderSlLog();
+    try{ HIP.read(HIP.ttkPath).then(function(d){ if(d&&d.cards){ TTK=d; if(rep&&!ed) renderRep(); } }).catch(function(){}); }catch(e){}
     spCur=SL; spLayer=1; spLock(); spSlideIn(); SLSC.scrollTop=0;
     try{ history.pushState({sp:1},''); spPushed++; }catch(e){}
   }
