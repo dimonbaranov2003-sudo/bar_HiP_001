@@ -652,6 +652,10 @@
   .tool-btn:active{background:color-mix(in srgb, var(--accent) 16%, transparent);}
   .tool-btn.main{background:var(--accent); border-color:transparent; color:var(--bg);}
   .tool-btn:disabled{opacity:.45;}
+  .adm-only{display:none !important;} body.hip-admin .adm-only{display:block !important; grid-column:1/-1;}
+  .bl-list{max-height:36vh; overflow:auto; margin:0 0 4px; font-size:.78rem; line-height:1.4; color:var(--muted);}
+  .bl-list b{display:block; margin:8px 0 2px; color:var(--ink,inherit); font-weight:600;}
+  .bl-list div{padding:1px 0; word-break:break-word;}
   .sv-status{margin:0 0 12px; font-size:.78rem; line-height:1.45; color:var(--muted);}
   .sv-status button{padding:2px 0 2px 6px; background:none; border:0; color:var(--accent-ink); font:600 .78rem 'Manrope',system-ui,sans-serif; text-decoration:underline; text-underline-offset:2px;}
   .item.has-sv, .item.rc-it{flex-wrap:wrap;}
@@ -730,7 +734,7 @@
 </nav>
 </header>
 <main id="app">
-<div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
+<div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><button class="tool-btn adm-only" id="blLoad" type="button">Загрузить новый бланк</button><input type="file" id="blFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
 <p class="sv-status" id="svStatus"></p>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
@@ -765,6 +769,13 @@
 <script>
 (function(){
   var BLANK=[{"g":"ПРОЧЕЕ","cat":"bar","s":0,"req":false,"items":[{"c":"203723","n":"Разовый товар","u":"шт","r":9,"s":0,"sp":false},{"c":"2046822","n":"Разовый товар2","u":"шт","r":10,"s":0,"sp":false}]},{"g":"ТОВАРЫ БАР","cat":"bar","s":0,"req":true,"items":[{"c":"00995","n":"Варенье в асс","u":"кг","r":11,"s":0,"sp":true},{"c":"66165566","n":"Вино игристое б/а Абрау Лайт Зеро Абрау Дюрсо 0,75","u":"л","r":12,"s":0,"sp":false},{"c":"00979","n":"Горячий шоколад","u":"кг","r":13,"s":0,"sp":false},{"c":"2050450","n":"Дрип пакеты с кофе фильтр","u":"шт","r":14,"s":0,"sp":false},{"c":"02039","n":"Кокосовая стружка","u":"кг","r":15,"s":0,"sp":false},{"c":"00973","n":"Кофе в зернах","u":"кг","r":16,"s":0,"sp":false},{"c":"66164247","n":"Малина сухая","u":"кг","r":17,"s":0,"sp":false},{"c":"01591","n":"Основа для напитков Лимонная","u":"л","r":18,"s":0,"sp":false},{"c":"2049879","n":"Пенообразователь пищевой","u":"кг","r":19,"s":0,"sp":false},{"c":"02556","n":"Пюре Монин","u":"л","r":20,"s":0,"sp":true},{"c":"2050260","n":"Сироп Клавис в асс","u":"л","r":21,"s":0,"sp":true},{"c":"66164298","n":"Сироп Кордиал в асс","u":"л","r":22,"s":0,"sp":true},{"c":"01590","n":"Сироп Монин","u":"л","r":23,"s":0,"sp":true},{"c":"01749","n":"Сливки взбитые баллончик 180мл(уп250гр)","u":"л","r":24,"s":0,"sp":false}]},{"g":"Аперитив","cat":"strong","s":0,"req":true,"items":[{"c":"00833","n":"Аперитив Апероль/Люксардо","u":"л","r":25,"s":0,"sp":false},{"c":"00834","n":"Биттер Кампари/Люксардо","u":"л","r":26,"s":0,"sp":false}]},{"g":"Вермут","cat":"strong","s":0,"req":true,"items":[{"c":"20074","n":"Вермут в асс","u":"л","r":27,"s":0,"sp":true}]},{"g":"ВИНО","cat":"wine","s":0,"req":false,"items":[{"c":"2047805","n":"Вино под заказ в асс","u":"л","r":28,"s":0,"sp":false}]},{"g":"Вино Белое","cat":"wine","s":0,"req":true,"items":[{"c":"00798","n":"Вино бел. Алазанская Долина в асс 0,75","u":"л","r":29,"s":0,"sp":false},{"c":"00809","n":"Вино бел. Горули Мцване Шато Мухрани","u":"л","r":30,"s":0,"sp":false},{"c":"2048853","n":"Вино бел. Киси Дакишвили Фэмили Селекшн","u":"л","r":31,"s":0,"sp":false},{"c":"66164313","n":"Вино бел. Крахуна Мравали","u":"л","r":32,"s":0,"sp":false},{"c":"2050480","n":"Вино бел. Лефкадия","u":"л","r":33,"s":0,"sp":false},{"c":"2047902","n":"Вино бел. Мцване Квеври Вази","u":"л","r":34,"s":0,"sp":false},{"c":"2047032","n":"Вино бел. п/сл Киси Кончо и Ко/Гиоргоба/Ма Брели","u":"л","r":35,"s":0,"sp":false},{"c":"203440","n":"Вино бел. п/сл Твиши Гиоргоба/Марани","u":"л","r":36,"s":0,"sp":false},{"c":"2050452","n":"Вино бел. п/сух Пиросмани Телури Телиани Вели/Ма Брели","u":"л","r":37,"s":0,"sp":false},{"c":"2047686","n":"Вино бел. Пино Гриджо Чиело","u":"л","r":38,"s":0,"sp":false},{"c":"2050477","n":"Вино бел. Рислинг Локо Чимбали","u":"л","r":39,"s":0,"sp":false},{"c":"2049782","n":"Вино бел. Ркацители Бегасо Розе Квеври","u":"л","r":40,"s":0,"sp":false},{"c":"2049795","n":"Вино бел. Ркацители Коктебель","u":"л","r":41,"s":0,"sp":false},{"c":"203807","n":"Вино бел. Ркацители Резер(Квеври) Чотиашвили","u":"л","r":42,"s":0,"sp":false},{"c":"2050121","n":"Вино бел. Ркацители Шенда","u":"л","r":43,"s":0,"sp":false},{"c":"66165360","n":"Вино бел. Совиньон Блан Мартла","u":"л","r":44,"s":0,"sp":false},{"c":"202968","n":"Вино бел. сух. Кахури Киндзмараули Марани","u":"л","r":45,"s":0,"sp":false},{"c":"2050345","n":"Вино бел. сух. Кундза Квеври","u":"л","r":46,"s":0,"sp":false},{"c":"02549","n":"Вино бел. сух. Ркацители Квеври","u":"л","r":47,"s":0,"sp":false},{"c":"00799","n":"Вино бел. сух. Ркацители Палавани","u":"л","r":48,"s":0,"sp":false},{"c":"2050463","n":"Вино бел. сух. Хихви Нараклишвили","u":"л","r":49,"s":0,"sp":false},{"c":"01931","n":"Вино бел. сух. Цинандали Александрова","u":"л","r":50,"s":0,"sp":false},{"c":"203439","n":"Вино бел. сух. Цинандали Гиоргоба","u":"л","r":51,"s":0,"sp":false},{"c":"00800","n":"Вино бел. сух. Цинандали Палавани","u":"л","r":52,"s":0,"sp":false},{"c":"2048087","n":"Вино бел. сух. Цинандали/Ркацители Болеро (домашнее)","u":"л","r":53,"s":0,"sp":false},{"c":"2046944","n":"Вино бел. сух. Цоликаури Вайн Мэйкер","u":"л","r":58,"s":0,"sp":false},{"c":"66164315","n":"Вино бел. Хихви Совиньон","u":"л","r":59,"s":0,"sp":false}]},{"g":"Вино в керамике","cat":"wine","s":0,"req":true,"items":[{"c":"2047353","n":"Вино Алазанская долина в керамике","u":"л","r":60,"s":0,"sp":false},{"c":"01008","n":"Вино кр. п/сл Киндзмараули в керамике (ахашени)","u":"л","r":61,"s":0,"sp":false},{"c":"01009","n":"Вино кр. сух. Саперави в керамике","u":"л","r":62,"s":0,"sp":false}]},{"g":"Вино Десертное","cat":"wine","s":0,"req":true,"items":[{"c":"2050489","n":"Вино десертное Мускат белый Красного камня","u":"л","r":63,"s":0,"sp":false},{"c":"2046953","n":"Вино десертное Ркацители Вайн Мейкер","u":"л","r":64,"s":0,"sp":false},{"c":"2046950","n":"Вино десертное Саперави Вайн Мейкер","u":"л","r":65,"s":0,"sp":false},{"c":"2050493","n":"Граппа Коктебель резерв","u":"л","r":66,"s":0,"sp":false},{"c":"2049959","n":"Портвейн белый Коктебель","u":"л","r":67,"s":0,"sp":false},{"c":"2050487","n":"Херес Ореанда","u":"л","r":68,"s":0,"sp":false}]},{"g":"Вино Игристое","cat":"wine","s":0,"req":true,"items":[{"c":"2048843","n":"Вино игр. Карас Экстра Брют","u":"л","r":69,"s":0,"sp":false},{"c":"2049786","n":"Вино игр. Мартини Асти бел.  0,187л","u":"л","r":70,"s":0,"sp":false},{"c":"2047672","n":"Вино игр. Мартини Просекко","u":"л","r":71,"s":0,"sp":false},{"c":"2046942","n":"Вино игр. Маэстро/Астория Бадагони Брют","u":"л","r":72,"s":0,"sp":false},{"c":"2049420","n":"Вино игр. Просекко Вальвазоре","u":"л","r":73,"s":0,"sp":false},{"c":"01404","n":"Вино игр. Российское шампанское  в асс","u":"л","r":74,"s":0,"sp":false},{"c":"2046940","n":"Вино игр.п/сл Маэстро/Астория Бадагони Саперави кр","u":"л","r":75,"s":0,"sp":false}]},{"g":"Вино Красное","cat":"wine","s":0,"req":true,"items":[{"c":"00814","n":"Вино кр. Алазанская Долина в асс","u":"л","r":76,"s":0,"sp":false},{"c":"2050485","n":"Вино кр. Локо Чимбали Пино Минье","u":"л","r":77,"s":0,"sp":false},{"c":"203183","n":"Вино кр. Мукузани Гиоргоба","u":"л","r":78,"s":0,"sp":false},{"c":"2048861","n":"Вино кр. Оджалеши Бинехи Квеври","u":"л","r":79,"s":0,"sp":false},{"c":"66164319","n":"Вино кр. Оджалеши Каберне Фран","u":"л","r":80,"s":0,"sp":false},{"c":"66164770","n":"Вино кр. п/сл Киндзмараули Мравали/Ма Брели","u":"л","r":81,"s":0,"sp":false},{"c":"66164358","n":"Вино кр. Саперави квеври АВЕ","u":"л","r":82,"s":0,"sp":false},{"c":"00813","n":"Вино кр. Саперави Палавани","u":"л","r":83,"s":0,"sp":false},{"c":"204119","n":"Вино кр. Саперави Супериор Шато Мухрани","u":"л","r":84,"s":0,"sp":false},{"c":"2050469","n":"Вино кр. Саперави Телиани Велли","u":"л","r":85,"s":0,"sp":false},{"c":"2050122","n":"Вино кр. Саперави Шенда","u":"л","r":86,"s":0,"sp":false},{"c":"2050482","n":"Вино кр. Семисам Мерло-Каберне Совиньон","u":"л","r":87,"s":0,"sp":false},{"c":"2048096","n":"Вино кр. Тавквери Дугладзе","u":"л","r":88,"s":0,"sp":false},{"c":"42178612","n":"Вино кр. Тавквери Чотиашвили","u":"л","r":89,"s":0,"sp":false},{"c":"203679","n":"Вино кр. Хванчкара Гиоргоба","u":"л","r":90,"s":0,"sp":false},{"c":"00830","n":"Вино кр. Шавкапито Шато Мухрани","u":"л","r":91,"s":0,"sp":false},{"c":"00824","n":"Вино кр.п/сл Ахашени Бадагони/Асканели","u":"л","r":92,"s":0,"sp":false},{"c":"66165362","n":"Вино кр.п/сл Грузинское домашнее кувшин","u":"л","r":93,"s":0,"sp":false},{"c":"203993","n":"Вино кр.п/сл Киндзмараули Гиоргоба","u":"л","r":94,"s":0,"sp":false},{"c":"2050784","n":"Вино кр.п/сл Киндзмараули Иверия","u":"л","r":95,"s":0,"sp":false},{"c":"01965","n":"Вино кр.п/сл Киндзмараули Оригинал Марани","u":"л","r":96,"s":0,"sp":false},{"c":"00817","n":"Вино кр.п/сл Киндзмараули Палавани/ТеллиВелли","u":"л","r":97,"s":0,"sp":false},{"c":"2048085","n":"Вино кр.п/сл Саперави п/сл Бельбек/Хай Руф  (домашнее)","u":"л","r":98,"s":0,"sp":false},{"c":"01926","n":"Вино кр.п/сух Пиросмани Кв.Погреб/Гиоргоба","u":"л","r":99,"s":0,"sp":false},{"c":"66165361","n":"Вино кр.сух. Грузинское домашнее кувшин","u":"л","r":100,"s":0,"sp":false},{"c":"00822","n":"Вино кр.сух. Мукузани Бесини","u":"л","r":101,"s":0,"sp":false},{"c":"00816","n":"Вино кр.сух. Мукузани Палавани","u":"л","r":102,"s":0,"sp":false},{"c":"02570","n":"Вино кр.сух. Нестореули Александров","u":"л","r":107,"s":0,"sp":false},{"c":"2048086","n":"Вино кр.сух. Саперави Болеро/ХАЙ РУФ/Собер Баш кр (домашнее)","u":"л","r":108,"s":0,"sp":false},{"c":"203664","n":"Вино кр.сух. Саперави Гиоргоба","u":"л","r":109,"s":0,"sp":false},{"c":"2050346","n":"Вино кр.сух. Саперави Квеври Будешури","u":"л","r":110,"s":0,"sp":false},{"c":"2049789","n":"Вино кр.сух. Усахелоури ВайнМэйкер","u":"л","r":111,"s":0,"sp":false},{"c":"02540.","n":"Вино плодовое в асс. п/сл","u":"л","r":112,"s":0,"sp":false}]},{"g":"Вино Розовое","cat":"wine","s":0,"req":true,"items":[{"c":"2048855","n":"Вино роз.п/сух Саперави Розе Руставели","u":"л","r":113,"s":0,"sp":false}]},{"g":"Вино Российские","cat":"wine","s":0,"req":true,"items":[{"c":"66164321","n":"Вино бел. Вионье Каффа","u":"л","r":114,"s":0,"sp":false},{"c":"66164355","n":"Вино бел. Деликат Шато Тамань","u":"л","r":115,"s":0,"sp":false},{"c":"66164322","n":"Вино бел. Совиньон Блан Альма Велли","u":"л","r":116,"s":0,"sp":false},{"c":"66164324","n":"Вино бел. Траминер высокий берег","u":"л","r":117,"s":0,"sp":false},{"c":"66164323","n":"Вино бел. Шардоне Голубицкое","u":"л","r":118,"s":0,"sp":false},{"c":"66164331","n":"Вино кр. Вечерница Усадьба Дивноморское","u":"л","r":119,"s":0,"sp":false},{"c":"66164330","n":"Вино кр. Дисоно Каберне Совиньон","u":"л","r":120,"s":0,"sp":false},{"c":"66164332","n":"Вино кр. Шираз Альма Велли","u":"л","r":121,"s":0,"sp":false},{"c":"66164333","n":"Вино кр.Гравити Альма Велли","u":"л","r":122,"s":0,"sp":false}]},{"g":"Виски","cat":"strong","s":0,"req":true,"items":[{"c":"2049780","n":"Виски Гленфиддик 12 лет","u":"л","r":123,"s":0,"sp":false},{"c":"00850","n":"Виски Джек Дэниэлс","u":"л","r":124,"s":0,"sp":false},{"c":"66164847","n":"Виски Джимшер Цинандали 5*","u":"л","r":125,"s":0,"sp":false},{"c":"00849","n":"Виски Дюарс белая этикетка","u":"л","r":126,"s":0,"sp":false},{"c":"2048121","n":"Виски Дюарс Карибиан","u":"л","r":127,"s":0,"sp":false},{"c":"2049787","n":"Виски Синглтон 12 лет","u":"л","r":128,"s":0,"sp":false},{"c":"2049779","n":"Виски Талмор Дью","u":"л","r":129,"s":0,"sp":false},{"c":"66164907","n":"Виски Тилинг Смол Бэтч","u":"л","r":130,"s":0,"sp":false}]},{"g":"Водка","cat":"strong","s":0,"req":true,"items":[{"c":"2048372","n":"Водка Арбени/Анууш гранат/абрикос/шелковица/груша","u":"л","r":131,"s":0,"sp":false},{"c":"2050642","n":"Водка Белая Белуга Нобл","u":"л","r":132,"s":0,"sp":false},{"c":"2046958","n":"Водка Белая Березка","u":"л","r":133,"s":0,"sp":false},{"c":"2046979","n":"Водка Белая Березка Белый Налив","u":"л","r":134,"s":0,"sp":false},{"c":"66164342","n":"Водка Белая Березка Груша","u":"л","r":135,"s":0,"sp":false},{"c":"2046960","n":"Водка Белая Березка Золото","u":"л","r":136,"s":0,"sp":false},{"c":"66164343","n":"Водка Гастроном Купаж №1","u":"л","r":137,"s":0,"sp":false},{"c":"00842","n":"Водка Онегин","u":"л","r":138,"s":0,"sp":false},{"c":"203427","n":"Водка плодовая Анасеули/Асканели в асс","u":"л","r":139,"s":0,"sp":true},{"c":"2048881","n":"Водка Сибирский Экспресс","u":"л","r":140,"s":0,"sp":false},{"c":"2046956","n":"Водка Хаски","u":"л","r":141,"s":0,"sp":false},{"c":"00840","n":"Водка Царская оригинальная","u":"л","r":142,"s":0,"sp":false}]},{"g":"Джин","cat":"strong","s":0,"req":true,"items":[{"c":"203443","n":"Джин Барристер/Нива Дистиллери","u":"л","r":143,"s":0,"sp":false},{"c":"2047767","n":"Джин Бомбей Сапфир","u":"л","r":144,"s":0,"sp":false},{"c":"2049864","n":"Джин Брум","u":"л","r":145,"s":0,"sp":false},{"c":"66165169","n":"Джин Хопперс Лаванда","u":"л","r":146,"s":0,"sp":false},{"c":"66164420","n":"Джин Хопперс Мандарин и Розмарин","u":"л","r":147,"s":0,"sp":false}]},{"g":"Коньяк","cat":"strong","s":0,"req":true,"items":[{"c":"2048877","n":"Коньяк Ани 7* Арарат","u":"л","r":148,"s":0,"sp":false},{"c":"2049942","n":"Коньяк Арарат Априкот","u":"л","r":149,"s":0,"sp":false},{"c":"2048879","n":"Коньяк Ахтамар 10* Арарат","u":"л","r":150,"s":0,"sp":false},{"c":"66164339","n":"Коньяк Коктебель 11*","u":"л","r":151,"s":0,"sp":false},{"c":"66164338","n":"Коньяк Коктебель резерв 5*","u":"л","r":152,"s":0,"sp":false},{"c":"2049781","n":"Коньяк Руставели 5*","u":"л","r":153,"s":0,"sp":false},{"c":"01403","n":"Коньяк Сараджишвили VS","u":"л","r":154,"s":0,"sp":false}]},{"g":"Ликер","cat":"strong","s":0,"req":true,"items":[{"c":"00863","n":"Ликер Бейлиз","u":"л","r":155,"s":0,"sp":false},{"c":"66165170","n":"Ликер Гамбини в асс.","u":"л","r":156,"s":0,"sp":true},{"c":"2050491","n":"Ликер Гастроном купаж N9","u":"л","r":157,"s":0,"sp":false},{"c":"2050446","n":"Ликер Люксардо","u":"л","r":158,"s":0,"sp":false},{"c":"66164595","n":"Ликер Люксардо Абрикос","u":"л","r":159,"s":0,"sp":false},{"c":"66164594","n":"Ликер Люксардо Мараскино","u":"л","r":160,"s":0,"sp":false},{"c":"01610","n":"Ликер Трипл Сек","u":"л","r":165,"s":0,"sp":false}]},{"g":"Напитки б/а","cat":"soft","s":0,"req":true,"items":[{"c":"01807","n":"Вода Бон Аква л","u":"л","r":166,"s":0,"sp":false},{"c":"2047830","n":"Вода Боржоми ПЭТ 0,5","u":"шт","r":167,"s":0,"sp":false},{"c":"66165592","n":"Вода Боржоми стекло 0,33","u":"шт","r":168,"s":0,"sp":false},{"c":"00872","n":"Вода Боржоми стекло 0,5","u":"шт","r":169,"s":0,"sp":false},{"c":"2047801","n":"Вода Доусуз 0,85","u":"шт","r":170,"s":0,"sp":false},{"c":"204134","n":"Вода Саирме 0,5","u":"шт","r":171,"s":0,"sp":false},{"c":"01445","n":"Компот в асс","u":"шт","r":172,"s":0,"sp":true},{"c":"00868","n":"Лимонад Зедазени/Казбеги/Натахтари 0,5л","u":"шт","r":173,"s":0,"sp":false},{"c":"2049837","n":"Лимонад ПЭТ д/коктейлей","u":"л","r":174,"s":0,"sp":false},{"c":"00870","n":"Лимонады в асс. 250мл","u":"шт","r":175,"s":0,"sp":true},{"c":"203949","n":"Молоко для капучино","u":"л","r":176,"s":0,"sp":false},{"c":"2048267","n":"Молоко растительное в асс","u":"л","r":177,"s":0,"sp":true},{"c":"00869","n":"Морс в ассорт.","u":"л","r":178,"s":0,"sp":true},{"c":"00871","n":"Сок розлив в асс. л","u":"л","r":179,"s":0,"sp":true}]},{"g":"Настойка","cat":"strong","s":0,"req":true,"items":[{"c":"2049816","n":"Настойка Онегин","u":"л","r":180,"s":0,"sp":false},{"c":"00862","n":"Ягермейстер","u":"л","r":181,"s":0,"sp":false}]},{"g":"Пиво бутылочное","cat":"beer","s":0,"req":true,"items":[{"c":"2049450","n":"Пиво Алиспери Томат Эль3 0,5 бут","u":"шт","r":182,"s":0,"sp":false},{"c":"66165356","n":"Пиво Амбер Лагер 0,5 бут","u":"шт","r":183,"s":0,"sp":false},{"c":"2048575","n":"Пиво Атами ИПА б/а 0,33 бут","u":"шт","r":184,"s":0,"sp":false},{"c":"66165555","n":"Пиво Балтика 0 б/а 0,5 бут","u":"шт","r":185,"s":0,"sp":false},{"c":"00866","n":"Пиво Зедазени/Натахтари/Рагнар/Бичо светлое 0,5 бут","u":"шт","r":186,"s":0,"sp":false},{"c":"2049769","n":"Пиво Казбеги/Коникс/Брю Брюн темное 0,44 бут","u":"шт","r":187,"s":0,"sp":false},{"c":"66164505","n":"Пиво Клиави Сливовый Эль11 0,45 бут","u":"шт","r":188,"s":0,"sp":false},{"c":"2046972","n":"Пиво Крон Бланш Бьер б/а 0,45 бут","u":"шт","r":189,"s":0,"sp":false},{"c":"204314","n":"Пиво Тхили 0,5 бут","u":"шт","r":190,"s":0,"sp":false},{"c":"2050510","n":"Сидр Гранат 0,45 бут Фруктовый 8","u":"шт","r":191,"s":0,"sp":false},{"c":"2049184","n":"Сидр Мцване Тархун 0,45 бут Фруктовый 7","u":"шт","r":192,"s":0,"sp":false},{"c":"66165293","n":"Сидр Натели абрикосовый 0,5 бут","u":"шт","r":193,"s":0,"sp":false}]},{"g":"Пиво разливное","cat":"beer","s":0,"req":true,"items":[{"c":"2046898","n":"Пиво пшеничное/нефильтрованное в асс л","u":"л","r":194,"s":0,"sp":true},{"c":"02012","n":"Пиво светлое в асс л","u":"л","r":195,"s":0,"sp":true},{"c":"2046899","n":"Пиво темное в асс л","u":"л","r":196,"s":0,"sp":true}]},{"g":"Ром","cat":"strong","s":0,"req":true,"items":[{"c":"2049643","n":"Ром Барсело/Каладос Уайт","u":"л","r":197,"s":0,"sp":false},{"c":"2050504","n":"Ром Легендарио Ронсе","u":"л","r":198,"s":0,"sp":false},{"c":"2049642","n":"Ром Оакхарт Ориджинал","u":"л","r":199,"s":0,"sp":false},{"c":"2050503","n":"Ром Рон Каладос Дарк","u":"л","r":200,"s":0,"sp":false}]},{"g":"Текила","cat":"strong","s":0,"req":true,"items":[{"c":"2048886","n":"Текила Буэн Амиго Голд","u":"л","r":201,"s":0,"sp":false},{"c":"2048884","n":"Текила Буэн Амиго Сильвер","u":"л","r":202,"s":0,"sp":false},{"c":"66164798","n":"Текила Ольмека Сильвер","u":"л","r":203,"s":0,"sp":false}]},{"g":"Чача","cat":"strong","s":0,"req":true,"items":[{"c":"00846","n":"Чача Асканели золотая","u":"л","r":204,"s":0,"sp":false},{"c":"00845","n":"Чача Асканели платиновая","u":"л","r":205,"s":0,"sp":false},{"c":"00847","n":"Чача Гиоргоба","u":"л","r":206,"s":0,"sp":false},{"c":"01401","n":"Чача Гиоргоба Резерв","u":"л","r":207,"s":0,"sp":false},{"c":"202902","n":"Чача Мураз/Водка домашняя","u":"л","r":208,"s":0,"sp":false}]},{"g":"БАКАЛЕЯ","cat":"food","s":0,"req":true,"items":[{"c":"00009","n":"Мед цветочный","u":"кг","r":209,"s":0,"sp":false},{"c":"00013","n":"Сахар песок","u":"кг","r":210,"s":0,"sp":false},{"c":"00014","n":"Сахарная пудра","u":"кг","r":211,"s":0,"sp":false},{"c":"00015","n":"Соль","u":"кг","r":212,"s":0,"sp":false},{"c":"00020","n":"Чай пакетированный","u":"шт","r":213,"s":0,"sp":false}]},{"g":"БАКАЛЕЯ СПЕЦИИ","cat":"food","s":0,"req":true,"items":[{"c":"00049","n":"сп.гр.Сванская соль","u":"кг","r":214,"s":0,"sp":false}]},{"g":"СПЕЦИИ БАР","cat":"food","s":0,"req":true,"items":[{"c":"00041","n":"сп.Анис (Бадьян)","u":"кг","r":215,"s":0,"sp":false},{"c":"00042","n":"сп.Гвоздика","u":"кг","r":216,"s":0,"sp":false},{"c":"00044","n":"сп.Корица молотая","u":"кг","r":217,"s":0,"sp":false},{"c":"00043","n":"сп.Корица палки","u":"кг","r":218,"s":0,"sp":false}]},{"g":"ДЕСЕРТЫ С/М","cat":"food","s":0,"req":true,"items":[{"c":"00061","n":"Мороженое ванильное кг","u":"кг","r":219,"s":0,"sp":false},{"c":"00062","n":"Мороженое шоколадное кг","u":"кг","r":220,"s":0,"sp":false},{"c":"00063","n":"Сорбет малина","u":"кг","r":221,"s":0,"sp":false}]},{"g":"ЗАМОРОЗКА","cat":"food","s":0,"req":true,"items":[{"c":"00064","n":"Клубника с/м","u":"кг","r":222,"s":0,"sp":false},{"c":"01588","n":"Клюква с/м","u":"кг","r":227,"s":0,"sp":false},{"c":"01589","n":"Малина с/м","u":"кг","r":228,"s":0,"sp":false},{"c":"00066","n":"Облепиха с/м","u":"кг","r":229,"s":0,"sp":false},{"c":"01614","n":"Смородина с/м","u":"кг","r":230,"s":0,"sp":false}]},{"g":"МОЛОЧНЫЕ ПРОДУКТЫ","cat":"bar","s":0,"req":true,"items":[{"c":"01586","n":"Сливки 11%","u":"л","r":231,"s":0,"sp":false}]},{"g":"ОВОЩИ ЗЕЛЕНЬ","cat":"food","s":0,"req":true,"items":[{"c":"00127","n":"Базилик зеленый\\красный св","u":"кг","r":232,"s":0,"sp":false},{"c":"00128","n":"Кинза св","u":"кг","r":233,"s":0,"sp":false},{"c":"00130","n":"Мята св","u":"кг","r":234,"s":0,"sp":false},{"c":"00132","n":"Розмарин св","u":"кг","r":235,"s":0,"sp":false},{"c":"00135","n":"Тимьян/Чабрец св","u":"кг","r":236,"s":0,"sp":false}]},{"g":"ОВОЩИ ФРУКТЫ","cat":"food","s":0,"req":true,"items":[{"c":"00729","n":"Ананасы","u":"кг","r":237,"s":0,"sp":false},{"c":"00093","n":"Апельсины","u":"кг","r":238,"s":0,"sp":false},{"c":"00096","n":"Виноград","u":"кг","r":239,"s":0,"sp":false},{"c":"00097","n":"Гранаты","u":"кг","r":240,"s":0,"sp":false},{"c":"00098","n":"Грейпфруты","u":"кг","r":241,"s":0,"sp":false},{"c":"00317","n":"Груша","u":"кг","r":242,"s":0,"sp":false},{"c":"00103","n":"Имбирь корень","u":"кг","r":243,"s":0,"sp":false},{"c":"00731","n":"Киви","u":"кг","r":244,"s":0,"sp":false},{"c":"00105","n":"Лаймы","u":"кг","r":245,"s":0,"sp":false},{"c":"00106","n":"Лимоны","u":"кг","r":246,"s":0,"sp":false},{"c":"00108","n":"Морковь св","u":"кг","r":247,"s":0,"sp":false},{"c":"00109","n":"Огурцы св","u":"кг","r":248,"s":0,"sp":false},{"c":"00124","n":"Яблоки","u":"кг","r":249,"s":0,"sp":false}]},{"g":"СОУСА","cat":"bar","s":0,"req":true,"items":[{"c":"00152","n":"Соус Наршараб л","u":"л","r":250,"s":0,"sp":false}]},{"g":"П/Ф бар чайная карта","cat":"pf","s":1,"req":true,"items":[{"c":"66165269","n":"ЧК Ананасы п/ф","u":"кг","r":9,"s":1,"sp":false},{"c":"66165255","n":"ЧК Апельсины п/ф","u":"кг","r":10,"s":1,"sp":false},{"c":"66165256","n":"ЧК Базилик зеленый/красный п/ф","u":"кг","r":11,"s":1,"sp":false},{"c":"66165272","n":"ЧК Виноград п/ф","u":"кг","r":12,"s":1,"sp":false},{"c":"66165261","n":"ЧК Грейпфруты п/ф","u":"кг","r":13,"s":1,"sp":false},{"c":"66165267","n":"ЧК Груша п/ф","u":"кг","r":14,"s":1,"sp":false},{"c":"66165260","n":"ЧК Имбирь корень п/ф","u":"кг","r":15,"s":1,"sp":false},{"c":"66165263","n":"ЧК Киви п/ф","u":"кг","r":16,"s":1,"sp":false},{"c":"66165265","n":"ЧК Клубника с/м п/ф","u":"кг","r":17,"s":1,"sp":false},{"c":"66165258","n":"ЧК Клюква с/м п/ф","u":"кг","r":18,"s":1,"sp":false},{"c":"66165257","n":"ЧК Лаймы п/ф","u":"кг","r":19,"s":1,"sp":false},{"c":"66165253","n":"ЧК Лимоны п/ф","u":"кг","r":20,"s":1,"sp":false},{"c":"66165271","n":"ЧК Малина с/м п/ф","u":"кг","r":21,"s":1,"sp":false},{"c":"66165254","n":"ЧК Мед п/ф","u":"кг","r":22,"s":1,"sp":false},{"c":"66165275","n":"ЧК Морковь п/ф","u":"кг","r":23,"s":1,"sp":false},{"c":"66165262","n":"ЧК Мята св п/ф","u":"кг","r":24,"s":1,"sp":false},{"c":"66165274","n":"ЧК Наршараб п/ф","u":"кг","r":25,"s":1,"sp":false},{"c":"66165268","n":"ЧК Облепиха с/м п/ф","u":"кг","r":26,"s":1,"sp":false},{"c":"66165273","n":"ЧК Огурцы св п/ф","u":"кг","r":27,"s":1,"sp":false},{"c":"66165266","n":"ЧК Розмарин п/ф","u":"кг","r":28,"s":1,"sp":false},{"c":"66165264","n":"ЧК Смородина с/м п/ф","u":"кг","r":29,"s":1,"sp":false},{"c":"66165259","n":"ЧК Тимьян/Чабрец п/ф","u":"кг","r":30,"s":1,"sp":false},{"c":"66165252","n":"ЧК Яблоки п/ф","u":"кг","r":31,"s":1,"sp":false}]}], TTK=["Алое","Алоэ (на весах, без джигера)","Ананас","Ананас п/ф","Анис звёздочки","Апельсин","Апельсин (кольца)","Апельсиновые чипсы ПФ","Апельсиновый сок","Аперитив Апероль/Люксардо","Базилик зелёный","Буэн Амиго Сильвер","Варенье с шишками и кедровым орехом","Вермут","Вермут россо","Взбитые сливки","Виноград","Вишневый сок","Водка Арбени/Ануш","Газ-вода","Гвоздика","Гранат очищ. ПФ (на доску)","Гранат очищ. ПФ (украшение)","Гранат ядра","Грейпфрут","Грейпфрут (четвертинка слайса на доску)","Груша","Груша (украшение)","Джин Барристер/Нива","Джин Хопперс Мандарин и Розмарин","Джус-боллы Йогурт","Джус-боллы Клубника","Зеленый Базилик","Зеленый базик","Имбирь","Имбирь корень","Итого премикса","Кардамон","Киви","Кинза зачищ. ПФ (украшение)","Клубника С/з","Клубника с/м","Клюква","Клюква с/м","Кокосовая стружка","Кокосовый сироп","Корица","Корица палки","Лайм","Ликёр Люксардо","Ликёр Трипл Сек","Лимон","Лимон (украшение)","Лимонад 7up (в бокал)","Лимонад ПЭТ д/коктейлей (кола)","Лимонная основа","Липа с мятой ( Летняя беседа)","Малина с/м","Мед","Медовый сироп","Медовый сироп /мед","Молоко","Молоко 3,2%","Морс","Мускатный орех тёртый","Мята","Мята зачищ. ПФ (украшение)","Мята с/в","Мята св","Мята св. (украшение)","Мёд","Мёд цветочный ( в чайник )","Наршараб (соус)/мл","Наршараб микс ПФ","Облепиха","Облепиха с/м","Огурец","Огурец св. (пробить в блендере)","Пенообразователь","Пенообразователь пищевой (в шейкер)","Пюре Груша","Пюре Клубника-Фейхоа","Пюре Малина","Пюре Манго","Пюре Манго-Маракуйа","Пюре Маракуя","Пюре Черника - лаванда","Пюре дыни","Пюре манго- маракуйя","Ревень пюре","Розмарин","Ром Барсело/Каладос Уайт","Российское шампанское","Сахар","Сахар ( Добавляем если не сладкий)","Сахарный сироп","Сахарный сироп (если пюре не сладкое)/Сахар","Сахарный сироп /Сахар","Сахарный сироп ПФ","Сироп Spice Bazar","Сироп Алыча (Монин)","Сироп Бузина","Сироп Клубника","Сироп Монин гранатовый","Сироп Монин имбирный","Сироп Роза","Сироп карамель","Сироп маракуйя","Сироп маракуя","Сироп шиповника","Смородина","Смородина с/м","Сок грейпфрут","Сок розлив в асс. (отдельно)","Сорбет Малина","Тоник (лимонад ПЭТ д/коктейлей)","Украшение","Хаски","Чабрец","Чай Асамуши сенча","Чай Ассам","Чай Брусничный лист","Чай Голубая маття","Чай Гречишный","Чай Для настроения и концентрации (умники и ум)","Чай Для настроя и концентрации чай ( умники и ум)","Чай Иван чай","Чай Иван-чай","Чай Китайская Роза","Чай Красная маття","Чай Лаванда","Чай Липа с мятой ( Летняя беседа)","Чай Личи хун ча","Чай Масала","Чай Моли хуа ча","Чай Релакс","Чай Ройбос","Чай Саган Дайля","Чай Саган дайля","Чай Таежный","Чай Тайский синий","Чай Тайский синий чай","Чай Улун Медовая дыня","Чай Хвоя","Чай Хризантема","Чай Чень Нянь пуэр 10 лет","Чай Эрл грей","Чай Ягодный","ЧайЧень Нянь пуэр 10 лет","Чача Асканели платиновая","Чача Мураз/водка домашняя","Шарик мороженного сливочное","Шафран (в чайник)","Шейкер","Яблоки (слайсы на доску)","Яблоко","Яблочный сок"], DATE='30.11.2026';
+  // ---- бланк можно заменить из файла (админ): общий файл data/blank-bar.json = список позиций + сам xlsx-шаблон ----
+  var BP='data/blank-bar.json', BLK={ver:'',tpl:''};
+  function okBlank(d){ return !!(d&&Array.isArray(d.blank)&&d.blank.length&&typeof d.tpl==='string'&&d.tpl.length>100&&d.blank.every(function(g){ return g&&g.g&&Array.isArray(g.items)&&g.items.every(function(i){ return i&&i.c&&i.n&&i.r>0; }); })); }
+  try{ var cb=window.HIP&&HIP.cached(BP); if(okBlank(cb)){ BLANK=cb.blank; if(cb.date) DATE=cb.date; BLK={ver:cb.updated||'',tpl:cb.tpl}; } }catch(e){}
+  function toB64(buf){ var a=new Uint8Array(buf), t='', i; for(i=0;i<a.length;i+=0x8000) t+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(t); }
+  function fromB64(b){ var t=atob(b), a=new Uint8Array(t.length), i; for(i=0;i<t.length;i++) a[i]=t.charCodeAt(i); return a.buffer; }
+
   var KEY='invbar:v1', HKEY='invbar:hist', MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', TPL='bar-blank-template.xlsx';
   var CATCOL={strong:'#C88A4E',wine:'#B5495B',beer:'#E0A458',soft:'#8FB7D4',bar:'#B889B8',food:'#7FB08A',pf:'#C27C4A'};
   var S={v:{},split:{},src:{},cm:{},ts:0};
@@ -971,7 +982,7 @@
   var file=null, libP=null, tplP=null;
   function loadLib(){ if(window.ExcelJS) return Promise.resolve(); if(libP) return libP;
     libP=new Promise(function(ok,no){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=ok; s.onerror=function(){ libP=null; no(new Error('lib')); }; document.head.appendChild(s); }); return libP; }
-  function loadTpl(){ if(tplP) return tplP; tplP=fetch(TPL).then(function(r){ if(!r.ok) throw new Error('tpl'); return r.arrayBuffer(); }).catch(function(e){ tplP=null; throw e; }); return tplP; }
+  function loadTpl(){ if(tplP) return tplP; if(BLK.tpl){ try{ tplP=Promise.resolve(fromB64(BLK.tpl)); return tplP; }catch(e){} } tplP=fetch(TPL).then(function(r){ if(!r.ok) throw new Error('tpl'); return r.arrayBuffer(); }).catch(function(e){ tplP=null; throw e; }); return tplP; }
   setTimeout(function(){ loadLib().catch(function(){}); loadTpl().catch(function(){}); loadRcTpl().catch(function(){}); loadXl().catch(function(){}); },1500);
   var d=new Date(); function pad(n){ return (n<10?'0':'')+n; }
   var iso=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1115,6 +1126,164 @@
     }).catch(fail);
   });
   svStatus();
+  // --- чтение .xlsx прямо в браузере (zip + xml), без внешних библиотек ---
+  function rd16(a,o){ return a[o]|(a[o+1]<<8); }
+  function rd32(a,o){ return (a[o]|(a[o+1]<<8)|(a[o+2]<<16)|(a[o+3]<<24))>>>0; }
+  async function inflateRaw(bytes){ var ds=new DecompressionStream('deflate-raw'); return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer()); }
+  function unzip(buf){
+    var a=new Uint8Array(buf), n=a.length, e=-1;
+    for(var i=n-22;i>=Math.max(0,n-70000);i--){ if(rd32(a,i)===0x06054b50){ e=i; break; } }
+    if(e<0) throw new Error('Это не файл .xlsx.');
+    var cnt=rd16(a,e+10), off=rd32(a,e+16), files={};
+    for(var k=0;k<cnt;k++){
+      if(rd32(a,off)!==0x02014b50) break;
+      var meth=rd16(a,off+10), csz=rd32(a,off+20), nl=rd16(a,off+28), xl=rd16(a,off+30), cl=rd16(a,off+32), lo=rd32(a,off+42);
+      files[new TextDecoder().decode(a.subarray(off+46,off+46+nl))]={meth:meth,csz:csz,lo:lo}; off+=46+nl+xl+cl;
+    }
+    return {files:files,a:a};
+  }
+  async function zget(z,name){
+    var f=z.files[name]; if(!f) return null; var a=z.a, lo=f.lo, s0=lo+30+rd16(a,lo+26)+rd16(a,lo+28), data=a.subarray(s0,s0+f.csz);
+    if(f.meth===0) return new TextDecoder().decode(data);
+    if(f.meth===8) return new TextDecoder().decode(await inflateRaw(data));
+    throw new Error('Неподдерживаемое сжатие в файле.');
+  }
+  function colIdx(ref){ var m=/^([A-Z]+)/.exec(ref); var n=0; for(var i=0;i<m[1].length;i++) n=n*26+(m[1].charCodeAt(i)-64); return n-1; }
+  function xmlText(node){ var ts=node.getElementsByTagName('t'), s=''; for(var i=0;i<ts.length;i++){ var p=ts[i].parentNode; if(p&&p.nodeName==='rPh') continue; s+=ts[i].textContent; } return s; }
+  // все листы: [{name, rows:{номер строки Excel: [значения по колонкам A,B,C…]}, max}]
+  async function readXlsxSheets(buf){
+    if(typeof DecompressionStream==='undefined') throw new Error('Этот браузер не умеет открывать .xlsx. Открой карту в Safari или Chrome (обнови iOS до 16.4 и новее).');
+    var z=unzip(buf), ss=[], sx=await zget(z,'xl/sharedStrings.xml');
+    if(sx){ var sd=new DOMParser().parseFromString(sx,'application/xml'), sis=sd.getElementsByTagName('si'); for(var i=0;i<sis.length;i++) ss.push(xmlText(sis[i])); }
+    var wbx=await zget(z,'xl/workbook.xml'), rels=await zget(z,'xl/_rels/workbook.xml.rels'); if(!wbx||!rels) throw new Error('Это не файл .xlsx.');
+    var tg={}, rd=new DOMParser().parseFromString(rels,'application/xml').getElementsByTagName('Relationship');
+    for(var q=0;q<rd.length;q++){ var t=rd[q].getAttribute('Target')||''; tg[rd[q].getAttribute('Id')]=t.replace(/^\/?(xl\/)?/,'xl/'); }
+    var sh=new DOMParser().parseFromString(wbx,'application/xml').getElementsByTagName('sheet'), out=[];
+    for(var s=0;s<sh.length;s++){
+      var rid=sh[s].getAttribute('r:id'), path=tg[rid]; if(!path||!z.files[path]) continue;
+      var d=new DOMParser().parseFromString(await zget(z,path),'application/xml'), rows={}, max=0, rs=d.getElementsByTagName('row');
+      for(var r=0;r<rs.length;r++){
+        var rn=parseInt(rs[r].getAttribute('r'),10)||(r+1), cs=rs[r].getElementsByTagName('c'), row=[];
+        for(var c=0;c<cs.length;c++){
+          var cell=cs[c], ref=cell.getAttribute('r'), ty=cell.getAttribute('t'), v=cell.getElementsByTagName('v')[0], val=null;
+          if(ty==='s'&&v) val=ss[parseInt(v.textContent,10)]; else if(ty==='inlineStr') val=xmlText(cell); else if(v) val=(ty==='str'||ty==='e')?v.textContent:parseFloat(v.textContent);
+          if(ref) row[colIdx(ref)]=val;
+        }
+        rows[rn]=row; if(rn>max) max=rn;
+      }
+      out.push({name:sh[s].getAttribute('name')||'',rows:rows,max:max});
+    }
+    if(!out.length) throw new Error('В файле нет листов.');
+    return out;
+  }
+  function cellS(x){ return (x===undefined||x===null)?'':String(x).replace(/\s+/g,' ').trim(); }
+
+  // ---------- загрузка нового бланка iiko ----------
+  var WSET={}; ['виски','водка','джин','коньяк','ликер','ром','текила','чача','настойка','аперитив','вермут','бренди','кальвадос','граппа','абсент','бурбон','самогон','биттер','амаро','шнапс','мескаль','писка'].forEach(function(w){ WSET[w]=1; });
+  function guessGroup(name,sh){
+    var n=name.toLowerCase().replace(/ё/g,'е'), w=n.split(/[^а-яa-z]+/).filter(Boolean);
+    if(sh===1||/^п\/ф/.test(n)) return {cat:'pf',req:true};
+    if(n==='прочее') return {cat:'bar',req:false};
+    if(/пиво|сидр/.test(n)) return {cat:'beer',req:true};
+    if(/вино|шампан|игрист/.test(n)) return {cat:'wine',req:true};
+    if(w.some(function(x){ return WSET[x]; })) return {cat:'strong',req:true};
+    if(/напитк|вода|сок|лимонад/.test(n)) return {cat:'soft',req:true};
+    if(/бакале|специ|десерт|заморозк|овощ|фрукт|зелен|мясо|рыб|хлеб|выпечк|орех|сухофрукт/.test(n)) return {cat:'food',req:true};
+    return {cat:'bar',req:true};
+  }
+  function xlDate(v){
+    if(typeof v==='number'&&v>40000){ var d=new Date(Math.round((v-25569)*86400000)); return pad(d.getUTCDate())+'.'+pad(d.getUTCMonth()+1)+'.'+d.getUTCFullYear(); }
+    return cellS(v);
+  }
+  // читает бланк инвентаризации iiko: листы «Товары» и «Блюда,Заготовки»; группа — в колонке A (только в первой строке группы), код — C, название — E, ед. — F
+  function parseBlank(sheets){
+    function pick(nm,i){ for(var k=0;k<sheets.length;k++) if(sheets[k].name===nm) return sheets[k]; return sheets[i]||null; }
+    var shs=[pick('Товары',0),pick('Блюда,Заготовки',1)], groups=[], seen={}, date='';
+    shs.forEach(function(sh,si){
+      if(!sh) return;
+      var hdr=0, r, rw;
+      for(r=1;r<=Math.min(sh.max,30);r++){ rw=sh.rows[r]||[]; if(cellS(rw[2]).toLowerCase()==='код'&&/наименов/i.test(cellS(rw[4]))){ hdr=r; break; } }
+      if(!hdr){ if(si===0) throw new Error('nohdr'); return; }
+      if(si===0) for(r=1;r<hdr;r++){ rw=sh.rows[r]||[]; if(/на дату/i.test(cellS(rw[0]))) date=xlDate(rw[1]); }
+      var g=null;
+      for(r=hdr+1;r<=sh.max;r++){
+        rw=sh.rows[r]; if(!rw) continue;
+        var a=cellS(rw[0]), c=cellS(rw[2]), n=cellS(rw[4]), u=cellS(rw[5]);
+        if(!c||!n||c.toLowerCase()==='код') continue;   // номера страниц, подписи и повторяющиеся шапки таблицы пропускаем
+        var k=ncode(c); if(seen[k]) continue; seen[k]=1;
+        if(!g||(a&&a!==g.g)){ g={g:a||'Без группы',s:si,items:[]}; groups.push(g); }
+        g.items.push({c:c,n:n,u:u||'шт',r:r,s:si});
+      }
+    });
+    var cnt=0; groups.forEach(function(g){ cnt+=g.items.length; });
+    if(cnt<5) throw new Error('nohdr');
+    return {groups:groups,date:date,n:cnt};
+  }
+  // что оставить, что убрать, что добавить. Старые позиции переносятся как есть (название, единица, «разделение», остатки), обновляется только строка в новом файле
+  function planBlank(parsed){
+    var old={}, oldG={}, keep=[], add=[], now={};
+    ALL.forEach(function(it){ old[ncode(it.c)]=it; }); BLANK.forEach(function(g){ if(!oldG[g.g]) oldG[g.g]=g; });
+    var blank=parsed.groups.map(function(pg){
+      var og=oldG[pg.g], gs=og?{cat:og.cat,req:og.req}:guessGroup(pg.g,pg.s), g={g:pg.g,cat:gs.cat,s:pg.s,req:gs.req,items:[]};
+      pg.items.forEach(function(pi){
+        var o=old[ncode(pi.c)]; now[ncode(pi.c)]=1;
+        if(o){ keep.push(o); g.items.push({c:o.c,n:o.n,u:o.u,r:pi.r,s:pg.s,sp:!!o.sp}); }
+        else{ add.push({n:pi.n,g:pg.g}); g.items.push({c:pi.c,n:pi.n,u:pi.u,r:pi.r,s:pg.s,sp:/(^|\s)в асс/i.test(pi.n)}); }
+      });
+      return g;
+    });
+    var del=ALL.filter(function(it){ return !now[ncode(it.c)]; });
+    return {blank:blank,keep:keep,add:add,del:del};
+  }
+  var blFile=$('blFile');
+  $('blLoad').addEventListener('click',function(){
+    if(!window.HIP){ return; }
+    if(!HIP.isAdmin()){ HIP.adminDialog(function(){ blFile.value=''; blFile.click(); }); return; }
+    blFile.value=''; blFile.click();
+  });
+  blFile.addEventListener('change',function(){
+    var f=blFile.files&&blFile.files[0]; if(!f) return;
+    openM('<h3>Читаю бланк…</h3><p></p>'); sheet.querySelector('p').textContent=f.name;
+    function fail(e){
+      openM('<h3>Не получилось прочитать</h3><p></p><button class="main" id="m-x">Закрыть</button>');
+      sheet.querySelector('p').textContent=(e&&e.message&&e.message!=='nohdr'&&!/Failed|is not|undefined/.test(e.message))?e.message:'Это не похоже на «Бланк инвентаризации» из iiko (нужен файл .xlsx с колонками «Код» и «Наименование»).';
+      $('m-x').onclick=closeM;
+    }
+    f.arrayBuffer().then(function(buf){
+      return readXlsxSheets(buf).then(function(sh){ return {buf:buf,pr:parseBlank(sh)}; });
+    }).then(function(x){
+      var pl=planBlank(x.pr), pr=x.pr;
+      var withData=pl.del.filter(function(it){ return has(it); });
+      openM('<h3>Бланк прочитан</h3><p id="bl-s"></p><div class="bl-list" id="bl-l"></div><button class="main" id="m-ok"></button><button id="m-x">Отмена</button>');
+      sheet.querySelector('#bl-s').textContent='В файле позиций: '+pr.n+(pr.date?' (на '+pr.date+')':'')+'. Без изменений: '+pl.keep.length+', добавится: '+pl.add.length+', удалится: '+pl.del.length+'. Свои «разделения» и введённые остатки у оставшихся позиций сохраняются.';
+      var L=$('bl-l');
+      function block(t,arr,fn){ if(!arr.length) return; var b=document.createElement('b'); b.textContent=t+' ('+arr.length+')'; L.appendChild(b); arr.slice(0,40).forEach(function(a){ var d=document.createElement('div'); d.textContent=fn(a); L.appendChild(d); }); if(arr.length>40){ var m=document.createElement('div'); m.textContent='…и ещё '+(arr.length-40); L.appendChild(m); } }
+      block('Добавятся',pl.add,function(a){ return a.n+' · '+a.g; });
+      block('Удалятся',pl.del,function(a){ return a.n+(has(a)?' · есть введённый остаток':''); });
+      if(!pl.add.length&&!pl.del.length){ var z=document.createElement('div'); z.textContent='Состав позиций не изменился — обновятся только строки под новый файл.'; L.appendChild(z); }
+      $('m-ok').textContent='Применить'; $('m-x').onclick=closeM;
+      $('m-ok').onclick=function(){
+        var ok=$('m-ok'); ok.disabled=true; ok.textContent='Сохраняю…';
+        var tpl=toB64(x.buf);
+        HIP.update(function(st){ st.v=1; st.blank=pl.blank; st.tpl=tpl; st.date=pr.date||DATE; st.file=f.name; return st; },BP).then(function(){
+          pl.del.forEach(function(it){ delete S.v[it.c]; delete S.split[it.c]; delete S.src[it.c]; delete S.cm[it.c]; }); save();
+          openM('<h3>Бланк обновлён</h3><p>Список позиций заменён. Страница сейчас перезагрузится.</p>');
+          setTimeout(function(){ location.reload(); },900);
+        }).catch(function(e){
+          openM('<h3>Не удалось сохранить</h3><p></p><button class="main" id="m-x">Закрыть</button>'); sheet.querySelector('p').textContent=(e&&e.message)||'Ошибка записи.'; $('m-x').onclick=closeM;
+        });
+      };
+    }).catch(fail);
+  });
+  // у остальных телефонов обновлённый бланк подхватывается сам (один раз перезагружаем страницу)
+  setTimeout(function(){ if(!window.HIP) return;
+    HIP.read(BP).then(function(d){
+      if(!okBlank(d)||(d.updated||'')===BLK.ver) return;
+      var a=document.activeElement; if(a&&/INPUT|TEXTAREA/.test(a.tagName)) return;
+      try{ if(sessionStorage.getItem('invbar:rl')===d.updated) return; sessionStorage.setItem('invbar:rl',d.updated); }catch(e){ return; }
+      location.reload();
+    }).catch(function(){});
+  },700);
 
   // ---------- пересчёт: до 15 позиций на выбор ----------
   var RCKEY='invbar:rc', MAXRC=15, RC={no:'',dt:'',list:[]}, RCTPL='recount-template.xlsx', rcTplP=null;

@@ -168,6 +168,11 @@
   .cat-head h2{font-size:1.08rem; font-weight:600; margin:0; letter-spacing:-.01em; color:var(--ink);}
   .cat-head .n{font-family:'IBM Plex Mono',monospace; font-size:.7rem; color:var(--muted);}
   .cat-note{font-size:.76rem; color:var(--muted); line-height:1.5; margin:0 2px 14px;}
+  .bqup-wrap{display:none; margin:0 2px 12px;} body.hip-admin .bqup-wrap{display:block;}
+  .bqup{height:34px; padding:0 14px; border:1px solid var(--row-line,rgba(255,255,255,.14)); border-radius:6px; background:transparent; color:var(--accent,#C88A4E); font:600 .78rem 'Manrope',system-ui,sans-serif;}
+  .hip-sh .bl-list{max-height:36vh; overflow:auto; font-size:.78rem; line-height:1.4; margin:0 0 6px;}
+  .hip-sh .bl-list b{display:block; margin:8px 0 2px; font-weight:600;}
+  .hip-sh .bl-list div{padding:1px 0; word-break:break-word;}
   details.card{
     display:block; background:var(--surface); border:1px solid var(--line);
     border-left:4px solid var(--dot); border-radius:8px; margin-bottom:9px; overflow:hidden;
@@ -706,101 +711,100 @@
 </header>
 <main id="app">
 <p class="cat-note">Банкетный спецпрайс, цена за бутылку. В банкетном бланке к итоговой сумме добавляется 10% за услугу бронирования.</p>
+<p class="bqup-wrap"><button class="bqup" id="bqUp" type="button">Загрузить новый спецпрайс (xlsx)</button><input type="file" id="bqUpFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></p>
 <section class="demo-panel" data-cat="c0" style="--dot:#E6C97A"><div class="cat-head"><span class="dot" style="background:#E6C97A"></span><h2>Игристые вина</h2><span class="n">9</span></div>
 <div class="item" data-s="эндемы рислинг россия эковайн 750 игристые вина"><div class="it-main"><span class="it-name">Эндемы Рислинг</span><span class="it-sup">Эковайн</span><span class="it-sub">Россия · 750 мл</span></div><span class="it-price">950 ₽</span></div>
-<div class="item" data-s="асти дольче италия вельд 750 игристые вина"><div class="it-main"><span class="it-name">Асти Дольче</span><span class="it-sup">Вельд</span><span class="it-sub">Италия · 750 мл</span><span class="it-note">появится в декабре</span></div><span class="it-price">1 450 ₽</span></div>
-<div class="item" data-s="просекко брют «вальвазоре» миллезимато италия эковайн 750 игристые вина"><div class="it-main"><span class="it-name">Просекко Брют «Вальвазоре» Миллезимато</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 450 ₽</span></div>
-<div class="item" data-s="асти лаффали италия эковайн 750 игристые вина"><div class="it-main"><span class="it-name">Асти Лаффали</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 700 ₽</span></div>
-<div class="item" data-s="креман де луар филипп деваль брют розе  центробалт 750 игристые вина"><div class="it-main"><span class="it-name">Креман де Луар Филипп Деваль Брют Розе</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 790 ₽</span></div>
-<div class="item" data-s="кава до ла дама экстра брют  центробалт 750 игристые вина"><div class="it-main"><span class="it-name">Кава ДО Ла Дама экстра брют</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 890 ₽</span></div>
-<div class="item" data-s="ронко маргарита просекко брют италия плутон 750 игристые вина"><div class="it-main"><span class="it-name">Ронко Маргарита Просекко Брют</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 900 ₽</span></div>
-<div class="item" data-s="кава дос капричос шардоне брют испания симпл 750 игристые вина"><div class="it-main"><span class="it-name">Кава Дос Капричос Шардоне Брют</span><span class="it-sup">Симпл</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 900 ₽</span></div>
-<div class="item" data-s="гранд кюве 1531 креман де лиму розе франция симпл 750 игристые вина"><div class="it-main"><span class="it-name">Гранд Кюве 1531 Креман де Лиму Розе</span><span class="it-sup">Симпл</span><span class="it-sub">Франция · 750 мл</span></div><span class="it-price">2 500 ₽</span></div>
+<div class="item" data-s="пеладжа белое брют италия рафаэлов 750 игристые вина"><div class="it-main"><span class="it-name">Пеладжа Белое Брют</span><span class="it-sup">Рафаэлов</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 050 ₽</span></div>
+<div class="item" data-s="креман де луар филипп деваль брют розе центробалт 750 игристые вина"><div class="it-main"><span class="it-name">Креман де Луар Филипп Деваль Брют Розе</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 650 ₽</span></div>
+<div class="item" data-s="просекко брют «вальвазоре» миллезимато италия эковайн 750 игристые вина"><div class="it-main"><span class="it-name">Просекко Брют «Вальвазоре» Миллезимато</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 800 ₽</span></div>
+<div class="item" data-s="асти лаффали италия эковайн 750 игристые вина"><div class="it-main"><span class="it-name">Асти Лаффали</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 650 ₽</span></div>
+<div class="item" data-s="ронко маргарита просекко брют италия плутон 750 игристые вина"><div class="it-main"><span class="it-name">Ронко Маргарита Просекко Брют</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 800 ₽</span></div>
+<div class="item" data-s="кава до ла дама экстра брют центробалт 750 игристые вина"><div class="it-main"><span class="it-name">Кава ДО Ла Дама экстра брют</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 650 ₽</span></div>
+<div class="item" data-s="казере глера экстра драй легенды виноделия 750 игристые вина"><div class="it-main"><span class="it-name">Казере Глера Экстра драй</span><span class="it-sup">Легенды Виноделия</span><span class="it-sub">750 мл</span></div><span class="it-price">950 ₽</span></div>
+<div class="item" data-s="казере глера розе экстра драй легенды виноделия 750 игристые вина"><div class="it-main"><span class="it-name">Казере Глера Розе Экстра драй</span><span class="it-sup">Легенды Виноделия</span><span class="it-sub">750 мл</span></div><span class="it-price">950 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c1" style="--dot:#D9CF8A"><div class="cat-head"><span class="dot" style="background:#D9CF8A"></span><h2>Белые вина</h2><span class="n">13</span></div>
-<div class="item" data-s="шардоне селар чили симпл 750 белые вина"><div class="it-main"><span class="it-name">Шардоне Селар</span><span class="it-sup">Симпл</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">990 ₽</span></div>
-<div class="item" data-s="шенен блан африканский горизонт юар премьер вайн 750 белые вина"><div class="it-main"><span class="it-name">Шенен Блан Африканский Горизонт</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">ЮАР · 750 мл</span><span class="it-note">появится в декабре</span></div><span class="it-price">1 100 ₽</span></div>
-<div class="item" data-s="конде де монтерросо вердехо испания рафаэлов 750 белые вина"><div class="it-main"><span class="it-name">Конде Де Монтерросо Вердехо</span><span class="it-sup">Рафаэлов</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 190 ₽</span></div>
-<div class="item" data-s="манави асканели грузия лудинг 750 белые вина"><div class="it-main"><span class="it-name">Манави Асканели</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 290 ₽</span></div>
-<div class="item" data-s="пино гриджио треббьяно чиело италия симпл 750 белые вина"><div class="it-main"><span class="it-name">Пино Гриджио Треббьяно Чиело</span><span class="it-sup">Симпл</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 300 ₽</span></div>
-<div class="item" data-s="киси гиоргоба/мравали п/сл грузия плутон 750 белые вина"><div class="it-main"><span class="it-name">Киси Гиоргоба/Мравали п/сл</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 350 ₽</span></div>
-<div class="item" data-s="виньо верде арко ново германия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Виньо Верде Арко Ново</span><span class="it-sup">Эковайн</span><span class="it-sub">Германия · 750 мл</span></div><span class="it-price">1 600 ₽</span></div>
-<div class="item" data-s="рислинг палмберг германия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Рислинг Палмберг</span><span class="it-sup">Эковайн</span><span class="it-sub">Германия · 750 мл</span></div><span class="it-price">1 890 ₽</span></div>
-<div class="item" data-s="грюнер вельтлинер зоненнгольд австрия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Грюнер Вельтлинер Зоненнгольд</span><span class="it-sup">Эковайн</span><span class="it-sub">Австрия · 750 мл</span></div><span class="it-price">1 890 ₽</span></div>
-<div class="item" data-s="шенен блан каролина ресерва чили симпл 750 белые вина"><div class="it-main"><span class="it-name">Шенен Блан Каролина Ресерва</span><span class="it-sup">Симпл</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 890 ₽</span></div>
-<div class="item" data-s="совиньон блан «мальборо саундс» мисти коув новая зеландия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Совиньон Блан «Мальборо Саундс» Мисти Коув</span><span class="it-sup">Эковайн</span><span class="it-sub">Новая Зеландия · 750 мл</span></div><span class="it-price">1 990 ₽</span></div>
-<div class="item" data-s="совиньон блан ронко маргарита италия плутон 750 белые вина"><div class="it-main"><span class="it-name">Совиньон Блан Ронко Маргарита</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 990 ₽</span></div>
-<div class="item" data-s="агуазуль вердехо испания эковайн 750 белые вина"><div class="it-main"><span class="it-name">Агуазуль Вердехо</span><span class="it-sup">Эковайн</span><span class="it-sub">Испания · 750 мл</span><span class="it-note">цена не задана</span></div><span class="it-price">—</span></div>
+<section class="demo-panel" data-cat="c1" style="--dot:#D9CF8A"><div class="cat-head"><span class="dot" style="background:#D9CF8A"></span><h2>Белые вина</h2><span class="n">12</span></div>
+<div class="item" data-s="агуазуль вердехо испания эковайн 750 белые вина"><div class="it-main"><span class="it-name">Агуазуль Вердехо</span><span class="it-sup">Эковайн</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
+<div class="item" data-s="шардоне селар чили симпл 750 белые вина"><div class="it-main"><span class="it-name">Шардоне Селар</span><span class="it-sup">Симпл</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 050 ₽</span></div>
+<div class="item" data-s="алазанская долина грузия ладога 750 белые вина"><div class="it-main"><span class="it-name">Алазанская долина</span><span class="it-sup">Ладога</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">850 ₽</span></div>
+<div class="item" data-s="шенен блан африканский горизонт юар премьер вайн 750 белые вина"><div class="it-main"><span class="it-name">Шенен Блан Африканский Горизонт</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">ЮАР · 750 мл</span></div><span class="it-price">1 150 ₽</span></div>
+<div class="item" data-s="мадди бутс шардоне австралия премьер вайн 750 белые вина"><div class="it-main"><span class="it-name">Мадди Бутс Шардоне</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">Австралия · 750 мл</span></div><span class="it-price">1 950 ₽</span></div>
+<div class="item" data-s="киси гиоргоба/мравали п/сл грузия плутон 750 белые вина"><div class="it-main"><span class="it-name">Киси Гиоргоба/Мравали п/сл</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 450 ₽</span></div>
+<div class="item" data-s="пино гриджио треббьяно чиело италия симпл 750 белые вина"><div class="it-main"><span class="it-name">Пино Гриджио Треббьяно Чиело</span><span class="it-sup">Симпл</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 600 ₽</span></div>
+<div class="item" data-s="виньо верде арко ново португалия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Виньо Верде Арко Ново</span><span class="it-sup">Эковайн</span><span class="it-sub">Португалия · 750 мл</span></div><span class="it-price">1 450 ₽</span></div>
+<div class="item" data-s="рислинг палмберг германия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Рислинг Палмберг</span><span class="it-sup">Эковайн</span><span class="it-sub">Германия · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
+<div class="item" data-s="грюнер вельтлинер зоненнгольд австрия эковайн 750 белые вина"><div class="it-main"><span class="it-name">Грюнер Вельтлинер Зоненнгольд</span><span class="it-sup">Эковайн</span><span class="it-sub">Австрия · 750 мл</span></div><span class="it-price">1 650 ₽</span></div>
+<div class="item" data-s="совиньон блан «мальборо» 7 каноэ новая зеландия центробалт 750 белые вина"><div class="it-main"><span class="it-name">Совиньон Блан «Мальборо» 7 Каноэ</span><span class="it-sup">Центробалт</span><span class="it-sub">Новая Зеландия · 750 мл</span></div><span class="it-price">1 800 ₽</span></div>
+<div class="item" data-s="совиньон блан ронко маргарита италия плутон 750 белые вина"><div class="it-main"><span class="it-name">Совиньон Блан Ронко Маргарита</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 050 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c2" style="--dot:#B5495B"><div class="cat-head"><span class="dot" style="background:#B5495B"></span><h2>Красные вина</h2><span class="n">21</span></div>
-<div class="item" data-s="саперави мравали грузия плутон 750 красные вина"><div class="it-main"><span class="it-name">Саперави Мравали</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 190 ₽</span></div>
-<div class="item" data-s="примитиво тарантино  рафаэлов 750 красные вина"><div class="it-main"><span class="it-name">Примитиво Тарантино</span><span class="it-sup">Рафаэлов</span><span class="it-sub">750 мл</span></div><span class="it-price">1 250 ₽</span></div>
-<div class="item" data-s="киндзмараули мравали грузия плутон 750 красные вина"><div class="it-main"><span class="it-name">Киндзмараули Мравали</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 490 ₽</span></div>
-<div class="item" data-s="неро давола вольпи  центробалт 750 красные вина"><div class="it-main"><span class="it-name">Неро дАвола Вольпи</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 500 ₽</span></div>
-<div class="item" data-s="кьянти серристори италия симпл 750 красные вина"><div class="it-main"><span class="it-name">Кьянти Серристори</span><span class="it-sup">Симпл</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
-<div class="item" data-s="«шмитт 1919» пино нуар германия рафаэлов 750 красные вина"><div class="it-main"><span class="it-name">«Шмитт 1919» Пино Нуар</span><span class="it-sup">Рафаэлов</span><span class="it-sub">Германия · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
-<div class="item" data-s="пино нуар ле гран нуар франция симпл 750 красные вина"><div class="it-main"><span class="it-name">Пино Нуар Ле Гран Нуар</span><span class="it-sup">Симпл</span><span class="it-sub">Франция · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
-<div class="item" data-s="камден парк шираз австралия симпл 750 красные вина"><div class="it-main"><span class="it-name">Камден Парк Шираз</span><span class="it-sup">Симпл</span><span class="it-sub">Австралия · 750 мл</span></div><span class="it-price">1 590 ₽</span></div>
+<section class="demo-panel" data-cat="c2" style="--dot:#B5495B"><div class="cat-head"><span class="dot" style="background:#B5495B"></span><h2>Красные вина</h2><span class="n">18</span></div>
+<div class="item" data-s="дафне темпранильо бодегас мансанос наварра испания симпл 750 красные вина"><div class="it-main"><span class="it-name">Дафне Темпранильо Бодегас Мансанос Наварра</span><span class="it-sup">Симпл</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 600 ₽</span></div>
+<div class="item" data-s="саперави мравали грузия плутон 750 красные вина"><div class="it-main"><span class="it-name">Саперави Мравали</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 300 ₽</span></div>
+<div class="item" data-s="примитиво казато ди мельци италия центробалт 750 красные вина"><div class="it-main"><span class="it-name">Примитиво Казато ди Мельци</span><span class="it-sup">Центробалт</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 400 ₽</span></div>
+<div class="item" data-s="киндзмараули мравали грузия плутон 750 красные вина"><div class="it-main"><span class="it-name">Киндзмараули Мравали</span><span class="it-sup">Плутон</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 400 ₽</span></div>
+<div class="item" data-s="киндзмараули мартла грузия премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Киндзмараули Мартла</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 200 ₽</span></div>
+<div class="item" data-s="неро давола вольпи италия центробалт 750 красные вина"><div class="it-main"><span class="it-name">Неро дАвола Вольпи</span><span class="it-sup">Центробалт</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 250 ₽</span></div>
+<div class="item" data-s="банисио тинто ховен риоха испания плутон 750 красные вина"><div class="it-main"><span class="it-name">Банисио Тинто Ховен Риоха</span><span class="it-sup">Плутон</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 400 ₽</span></div>
+<div class="item" data-s="румбо карменер чили плутон 750 красные вина"><div class="it-main"><span class="it-name">Румбо Карменер</span><span class="it-sup">Плутон</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
+<div class="item" data-s="мальбек оук каск трапиче аргентина симпл 750 красные вина"><div class="it-main"><span class="it-name">Мальбек Оук Каск Трапиче</span><span class="it-sup">Симпл</span><span class="it-sub">Аргентина · 750 мл</span></div><span class="it-price">1 750 ₽</span></div>
+<div class="item" data-s="барбера пьемонт вольпи италия центробалт 750 красные вина"><div class="it-main"><span class="it-name">Барбера Пьемонт Вольпи</span><span class="it-sup">Центробалт</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 650 ₽</span></div>
+<div class="item" data-s="вита кьянти италия премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Вита Кьянти</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 050 ₽</span></div>
+<div class="item" data-s="каберне совиньон каролина ресерва чили симпл 750 красные вина"><div class="it-main"><span class="it-name">Каберне Совиньон Каролина Ресерва</span><span class="it-sup">Симпл</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 550 ₽</span></div>
+<div class="item" data-s="камден парк шираз австралия симпл 750 красные вина"><div class="it-main"><span class="it-name">Камден Парк Шираз</span><span class="it-sup">Симпл</span><span class="it-sub">Австралия · 750 мл</span></div><span class="it-price">1 650 ₽</span></div>
 <div class="item" data-s="мукузани бесини грузия симпл 750 красные вина"><div class="it-main"><span class="it-name">Мукузани Бесини</span><span class="it-sup">Симпл</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 650 ₽</span></div>
-<div class="item" data-s="мальбек кротта аргентина эковайн 750 красные вина"><div class="it-main"><span class="it-name">Мальбек Кротта</span><span class="it-sup">Эковайн</span><span class="it-sub">Аргентина · 750 мл</span></div><span class="it-price">1 690 ₽</span></div>
-<div class="item" data-s="банисио тинто ховен риоха испания плутон 750 красные вина"><div class="it-main"><span class="it-name">Банисио Тинто Ховен Риоха</span><span class="it-sup">Плутон</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 690 ₽</span></div>
-<div class="item" data-s="барбера пьемонт вольпи  центробалт 750 красные вина"><div class="it-main"><span class="it-name">Барбера Пьемонт Вольпи</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 690 ₽</span></div>
-<div class="item" data-s="румбо карменер чили плутон 750 красные вина"><div class="it-main"><span class="it-name">Румбо Карменер</span><span class="it-sup">Плутон</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 750 ₽</span></div>
-<div class="item" data-s="барбера д&#x27;асти супериоре канти италия симпл 750 красные вина"><div class="it-main"><span class="it-name">Барбера д&#x27;Асти Супериоре Канти</span><span class="it-sup">Симпл</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 750 ₽</span></div>
-<div class="item" data-s="мальбек трапиче аргентина симпл 750 красные вина"><div class="it-main"><span class="it-name">Мальбек Трапиче</span><span class="it-sup">Симпл</span><span class="it-sub">Аргентина · 750 мл</span></div><span class="it-price">1 750 ₽</span></div>
-<div class="item" data-s="зинфандель ферал рутс сша премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Зинфандель Ферал Рутс</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">США · 750 мл</span><span class="it-note">появится в декабре</span></div><span class="it-price">1 790 ₽</span></div>
-<div class="item" data-s="каберне совиньон каролина ресерва чили симпл 750 красные вина"><div class="it-main"><span class="it-name">Каберне Совиньон Каролина Ресерва</span><span class="it-sup">Симпл</span><span class="it-sub">Чили · 750 мл</span></div><span class="it-price">1 890 ₽</span></div>
-<div class="item" data-s="гарнача «монастерио де лас виньяс» виньяс вельяс испания эковайн 750 красные вина"><div class="it-main"><span class="it-name">Гарнача «Монастерио де лас Виньяс» Виньяс Вельяс</span><span class="it-sup">Эковайн</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 950 ₽</span></div>
-<div class="item" data-s="мерло ронко маргарита италия плутон 750 красные вина"><div class="it-main"><span class="it-name">Мерло Ронко Маргарита</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">1 990 ₽</span></div>
-<div class="item" data-s="хванчкара мартла грузия премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Хванчкара Мартла</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">Грузия · 750 мл</span><span class="it-note">появится в декабре</span></div><span class="it-price">2 100 ₽</span></div>
-<div class="item" data-s="дафне темпранильо бодегас мансанос наварра испания симпл 750 красные вина"><div class="it-main"><span class="it-name">Дафне Темпранильо Бодегас Мансанос Наварра</span><span class="it-sup">Симпл</span><span class="it-sub">Испания · 750 мл</span><span class="it-note">цена не задана</span></div><span class="it-price">—</span></div>
+<div class="item" data-s="зинфандель ферал рутс сша премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Зинфандель Ферал Рутс</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">США · 750 мл</span></div><span class="it-price">2 050 ₽</span></div>
+<div class="item" data-s="гарнача «монастерио де лас виньяс» виньяс вельяс испания эковайн 750 красные вина"><div class="it-main"><span class="it-name">Гарнача «Монастерио де лас Виньяс» Виньяс Вельяс</span><span class="it-sup">Эковайн</span><span class="it-sub">Испания · 750 мл</span></div><span class="it-price">1 850 ₽</span></div>
+<div class="item" data-s="хванчкара мартла грузия премьер вайн 750 красные вина"><div class="it-main"><span class="it-name">Хванчкара Мартла</span><span class="it-sup">Премьер Вайн</span><span class="it-sub">Грузия · 750 мл</span></div><span class="it-price">1 950 ₽</span></div>
+<div class="item" data-s="мерло ронко маргарита италия плутон 750 красные вина"><div class="it-main"><span class="it-name">Мерло Ронко Маргарита</span><span class="it-sup">Плутон</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 050 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c3" style="--dot:#8FB7D4"><div class="cat-head"><span class="dot" style="background:#8FB7D4"></span><h2>Водка</h2><span class="n">4</span></div>
-<div class="item" data-s="царская оригинальная россия ладога 1000 водка"><div class="it-main"><span class="it-name">Царская Оригинальная</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">1 590 ₽</span></div>
-<div class="item" data-s="царская золотая россия ладога 1000 водка"><div class="it-main"><span class="it-name">Царская Золотая</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">1 990 ₽</span></div>
-<div class="item" data-s="белуга нобле россия белуга 1000 водка"><div class="it-main"><span class="it-name">Белуга Нобле</span><span class="it-sup">Белуга</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">2 800 ₽</span></div>
-<div class="item" data-s="онегин россия симпл 1000 водка"><div class="it-main"><span class="it-name">Онегин</span><span class="it-sup">Симпл</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">3 300 ₽</span></div>
+<section class="demo-panel" data-cat="c3" style="--dot:#8FB7D4"><div class="cat-head"><span class="dot" style="background:#8FB7D4"></span><h2>Водка</h2><span class="n">5</span></div>
+<div class="item" data-s="царская оригинальная россия ладога 1000 водка"><div class="it-main"><span class="it-name">Царская Оригинальная</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">2 000 ₽</span></div>
+<div class="item" data-s="царская золотая россия ладога 1000 водка"><div class="it-main"><span class="it-name">Царская Золотая</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 1000 мл</span></div><span class="it-price">2 500 ₽</span></div>
+<div class="item" data-s="айкон ред россия ладога 500 водка"><div class="it-main"><span class="it-name">Айкон Ред</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 500 мл</span></div><span class="it-price">1 850 ₽</span></div>
+<div class="item" data-s="онегин россия симпл 500 водка"><div class="it-main"><span class="it-name">Онегин</span><span class="it-sup">Симпл</span><span class="it-sub">Россия · 500 мл</span></div><span class="it-price">2 600 ₽</span></div>
+<div class="item" data-s="белуга нобле россия белуга 500 водка"><div class="it-main"><span class="it-name">Белуга Нобле</span><span class="it-sup">Белуга</span><span class="it-sub">Россия · 500 мл</span></div><span class="it-price">2 200 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c4" style="--dot:#C88A4E"><div class="cat-head"><span class="dot" style="background:#C88A4E"></span><h2>Виски</h2><span class="n">5</span></div>
-<div class="item" data-s="баллантайнс шотландия аст 750 виски"><div class="it-main"><span class="it-name">Баллантайнс</span><span class="it-sup">АСТ</span><span class="it-sub">Шотландия · 750 мл</span></div><span class="it-price">2 390 ₽</span></div>
-<div class="item" data-s="дюарс белая этикетка шотландия неско 700 виски"><div class="it-main"><span class="it-name">Дюарс Белая Этикетка</span><span class="it-sup">Неско</span><span class="it-sub">Шотландия · 700 мл</span></div><span class="it-price">2 590 ₽</span></div>
-<div class="item" data-s="джэк дэниелс сша аст 700 виски"><div class="it-main"><span class="it-name">Джэк Дэниелс</span><span class="it-sup">АСТ</span><span class="it-sub">США · 700 мл</span></div><span class="it-price">2 790 ₽</span></div>
-<div class="item" data-s="«джемесон» ирландия эковайн 1000 виски"><div class="it-main"><span class="it-name">«Джемесон»</span><span class="it-sup">Эковайн</span><span class="it-sub">Ирландия · 1000 мл</span></div><span class="it-price">3 990 ₽</span></div>
-<div class="item" data-s="макаллан дабл каск коллекшен выдержка 12 лет шотландия эковайн 700 виски"><div class="it-main"><span class="it-name">Макаллан Дабл Каск Коллекшен Выдержка 12 Лет</span><span class="it-sup">Эковайн</span><span class="it-sub">Шотландия · 700 мл</span><span class="it-note">уточнить по наличию</span></div><span class="it-price">10 150 ₽</span></div>
+<section class="demo-panel" data-cat="c4" style="--dot:#C88A4E"><div class="cat-head"><span class="dot" style="background:#C88A4E"></span><h2>Виски</h2><span class="n">7</span></div>
+<div class="item" data-s="баллантайнс шотландия аст 1000 виски"><div class="it-main"><span class="it-name">Баллантайнс</span><span class="it-sup">АСТ</span><span class="it-sub">Шотландия · 1000 мл</span></div><span class="it-price">4 000 ₽</span></div>
+<div class="item" data-s="дюарс белая этикетка шотландия неско 700 виски"><div class="it-main"><span class="it-name">Дюарс Белая Этикетка</span><span class="it-sup">Неско</span><span class="it-sub">Шотландия · 700 мл</span></div><span class="it-price">3 400 ₽</span></div>
+<div class="item" data-s="джэк дэниелс сша эковайн 700 виски"><div class="it-main"><span class="it-name">Джэк Дэниелс</span><span class="it-sup">Эковайн</span><span class="it-sub">США · 700 мл</span></div><span class="it-price">3 800 ₽</span></div>
+<div class="item" data-s="джэк дэниелс сша аст 1000 виски"><div class="it-main"><span class="it-name">Джэк Дэниелс</span><span class="it-sup">АСТ</span><span class="it-sub">США · 1000 мл</span></div><span class="it-price">5 100 ₽</span></div>
+<div class="item" data-s="джемесон ирландия эковайн 1000 виски"><div class="it-main"><span class="it-name">Джемесон</span><span class="it-sup">Эковайн</span><span class="it-sub">Ирландия · 1000 мл</span></div><span class="it-price">5 100 ₽</span></div>
+<div class="item" data-s="джемесон ирландия эковайн 700 виски"><div class="it-main"><span class="it-name">Джемесон</span><span class="it-sup">Эковайн</span><span class="it-sub">Ирландия · 700 мл</span></div><span class="it-price">3 500 ₽</span></div>
+<div class="item" data-s="макаллан дабл каск коллекшен выдержка 12 лет шотландия эковайн 700 виски"><div class="it-main"><span class="it-name">Макаллан Дабл Каск Коллекшен выдержка 12 лет</span><span class="it-sup">Эковайн</span><span class="it-sub">Шотландия · 700 мл</span></div><span class="it-price">16 000 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c5" style="--dot:#B8743A"><div class="cat-head"><span class="dot" style="background:#B8743A"></span><h2>Коньяк</h2><span class="n">4</span></div>
-<div class="item" data-s="асканели 3* грузия лудинг 500 коньяк"><div class="it-main"><span class="it-name">Асканели 3*</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 500 мл</span></div><span class="it-price">1 900 ₽</span></div>
-<div class="item" data-s="ани арарат 7* армения лудинг 700 коньяк"><div class="it-main"><span class="it-name">Ани Арарат 7*</span><span class="it-sup">Лудинг</span><span class="it-sub">Армения · 700 мл</span></div><span class="it-price">3 650 ₽</span></div>
-<div class="item" data-s="«рулле» всоп франция ладога 700 коньяк"><div class="it-main"><span class="it-name">«Рулле» ВСОП</span><span class="it-sup">Ладога</span><span class="it-sub">Франция · 700 мл</span></div><span class="it-price">4 390 ₽</span></div>
-<div class="item" data-s="коньяк талавари болеро 3 * грузия эковайн 500 коньяк"><div class="it-main"><span class="it-name">Коньяк Талавари Болеро 3 *</span><span class="it-sup">Эковайн</span><span class="it-sub">Грузия · 500 мл</span><span class="it-note">цена не задана</span></div><span class="it-price">—</span></div>
+<section class="demo-panel" data-cat="c5" style="--dot:#B8743A"><div class="cat-head"><span class="dot" style="background:#B8743A"></span><h2>Коньяк</h2><span class="n">2</span></div>
+<div class="item" data-s="ани арарат 7* армения лудинг 700 коньяк"><div class="it-main"><span class="it-name">Ани Арарат 7*</span><span class="it-sup">Лудинг</span><span class="it-sub">Армения · 700 мл</span></div><span class="it-price">4 100 ₽</span></div>
+<div class="item" data-s="«рулле» всоп франция ладога 700 коньяк"><div class="it-main"><span class="it-name">«Рулле» ВСОП</span><span class="it-sup">Ладога</span><span class="it-sub">Франция · 700 мл</span></div><span class="it-price">5 000 ₽</span></div>
 </section>
 <section class="demo-panel" data-cat="c6" style="--dot:#7FB08A"><div class="cat-head"><span class="dot" style="background:#7FB08A"></span><h2>Джин</h2><span class="n">3</span></div>
-<div class="item" data-s="хопперс мандарин россия симпл 500 джин"><div class="it-main"><span class="it-name">Хопперс Мандарин</span><span class="it-sup">Симпл</span><span class="it-sub">Россия · 500 мл</span></div><span class="it-price">1 200 ₽</span></div>
-<div class="item" data-s="джин нива дистеллери  центробалт 750 джин"><div class="it-main"><span class="it-name">Джин Нива Дистеллери</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">1 300 ₽</span></div>
-<div class="item" data-s="барристер олд том джин россия ладога 700 джин"><div class="it-main"><span class="it-name">Барристер Олд Том Джин</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 700 мл</span></div><span class="it-price">1 350 ₽</span></div>
+<div class="item" data-s="джин нива дистеллери центробалт 750 джин"><div class="it-main"><span class="it-name">Джин Нива Дистеллери</span><span class="it-sup">Центробалт</span><span class="it-sub">750 мл</span></div><span class="it-price">950 ₽</span></div>
+<div class="item" data-s="барристер олд том джин россия ладога 700 джин"><div class="it-main"><span class="it-name">Барристер Олд Том Джин</span><span class="it-sup">Ладога</span><span class="it-sub">Россия · 700 мл</span></div><span class="it-price">1 200 ₽</span></div>
+<div class="item" data-s="хопперс мандарин россия симпл 500 джин"><div class="it-main"><span class="it-name">Хопперс Мандарин</span><span class="it-sup">Симпл</span><span class="it-sub">Россия · 500 мл</span></div><span class="it-price">1 400 ₽</span></div>
 </section>
 <section class="demo-panel" data-cat="c7" style="--dot:#C27C4A"><div class="cat-head"><span class="dot" style="background:#C27C4A"></span><h2>Ром</h2><span class="n">3</span></div>
-<div class="item" data-s="барсело доминиканская республика белуга 1000 ром"><div class="it-main"><span class="it-name">Барсело</span><span class="it-sup">Белуга</span><span class="it-sub">Доминиканская Республика · 1000 мл</span></div><span class="it-price">2 100 ₽</span></div>
-<div class="item" data-s="рон каладос дарк великобритания симпл 700 ром"><div class="it-main"><span class="it-name">Рон Каладос Дарк</span><span class="it-sup">Симпл</span><span class="it-sub">Великобритания · 700 мл</span></div><span class="it-price">2 250 ₽</span></div>
-<div class="item" data-s="оакхарт ориджинал италия неско 1000 ром"><div class="it-main"><span class="it-name">Оакхарт Ориджинал</span><span class="it-sup">Неско</span><span class="it-sub">Италия · 1000 мл</span></div><span class="it-price">2 750 ₽</span></div>
+<div class="item" data-s="оакхарт ориджинал италия неско 1000 ром"><div class="it-main"><span class="it-name">Оакхарт Ориджинал</span><span class="it-sup">Неско</span><span class="it-sub">Италия · 1000 мл</span></div><span class="it-price">3 600 ₽</span></div>
+<div class="item" data-s="барсело доминиканская республика белуга 1000 ром"><div class="it-main"><span class="it-name">Барсело</span><span class="it-sup">Белуга</span><span class="it-sub">Доминиканская Республика · 1000 мл</span></div><span class="it-price">2 700 ₽</span></div>
+<div class="item" data-s="рон каладос дарк великобритания симпл 700 ром"><div class="it-main"><span class="it-name">Рон Каладос Дарк</span><span class="it-sup">Симпл</span><span class="it-sub">Великобритания · 700 мл</span></div><span class="it-price">2 900 ₽</span></div>
 </section>
 <section class="demo-panel" data-cat="c8" style="--dot:#9A7BC0"><div class="cat-head"><span class="dot" style="background:#9A7BC0"></span><h2>Чача</h2><span class="n">4</span></div>
-<div class="item" data-s="чача «асканели платиновая» 40 грузия лудинг 500 чача"><div class="it-main"><span class="it-name">Чача «Асканели Платиновая» 40</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 500 мл</span></div><span class="it-price">1 700 ₽</span></div>
-<div class="item" data-s="чача «асканели золотая» выдержанная 40 грузия лудинг 500 чача"><div class="it-main"><span class="it-name">Чача «Асканели Золотая» выдержанная 40</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 500 мл</span></div><span class="it-price">1 750 ₽</span></div>
-<div class="item" data-s="чача «гиоргоба голд» 44 азербайджан плутон 500 чача"><div class="it-main"><span class="it-name">Чача «Гиоргоба Голд» 44</span><span class="it-sup">Плутон</span><span class="it-sub">Азербайджан · 500 мл</span></div><span class="it-price">1 850 ₽</span></div>
-<div class="item" data-s="чача «гиоргоба голд» выдержанная 44 азербайджан плутон 500 чача"><div class="it-main"><span class="it-name">Чача «Гиоргоба Голд» выдержанная 44</span><span class="it-sup">Плутон</span><span class="it-sub">Азербайджан · 500 мл</span></div><span class="it-price">2 100 ₽</span></div>
+<div class="item" data-s="чача «гиоргоба голд» 44° азербайджан плутон 500 чача"><div class="it-main"><span class="it-name">Чача «Гиоргоба Голд» 44°</span><span class="it-sup">Плутон</span><span class="it-sub">Азербайджан · 500 мл</span></div><span class="it-price">2 000 ₽</span></div>
+<div class="item" data-s="чача «гиоргоба голд» выдержанная 44° азербайджан плутон 500 чача"><div class="it-main"><span class="it-name">Чача «Гиоргоба Голд» выдержанная 44°</span><span class="it-sup">Плутон</span><span class="it-sub">Азербайджан · 500 мл</span></div><span class="it-price">2 200 ₽</span></div>
+<div class="item" data-s="чача «асканели платиновая» 40° грузия лудинг 500 чача"><div class="it-main"><span class="it-name">Чача «Асканели Платиновая» 40°</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 500 мл</span></div><span class="it-price">1 800 ₽</span></div>
+<div class="item" data-s="чача «асканели золотая» выдержанная 40° грузия лудинг 500 чача"><div class="it-main"><span class="it-name">Чача «Асканели Золотая» выдержанная 40°</span><span class="it-sup">Лудинг</span><span class="it-sub">Грузия · 500 мл</span></div><span class="it-price">1 800 ₽</span></div>
 </section>
-<section class="demo-panel" data-cat="c9" style="--dot:#D8B04A"><div class="cat-head"><span class="dot" style="background:#D8B04A"></span><h2>Текила</h2><span class="n">3</span></div>
-<div class="item" data-s="буэн амиго сильвер мексика лудинг 1000 текила"><div class="it-main"><span class="it-name">Буэн Амиго Сильвер</span><span class="it-sup">Лудинг</span><span class="it-sub">Мексика · 1000 мл</span></div><span class="it-price">2 700 ₽</span></div>
-<div class="item" data-s="буэн амиго голд мексика лудинг 1000 текила"><div class="it-main"><span class="it-name">Буэн Амиго Голд</span><span class="it-sup">Лудинг</span><span class="it-sub">Мексика · 1000 мл</span></div><span class="it-price">2 700 ₽</span></div>
-<div class="item" data-s="«текила ольмека сильвер» мексика эковайн 1000 текила"><div class="it-main"><span class="it-name">«Текила Ольмека Сильвер»</span><span class="it-sup">Эковайн</span><span class="it-sub">Мексика · 1000 мл</span><span class="it-note">уточнить по наличию</span></div><span class="it-price">3 590 ₽</span></div>
+<section class="demo-panel" data-cat="c9" style="--dot:#D8B04A"><div class="cat-head"><span class="dot" style="background:#D8B04A"></span><h2>Текила</h2><span class="n">4</span></div>
+<div class="item" data-s="буэн амиго сильвер мексика лудинг 1000 текила"><div class="it-main"><span class="it-name">Буэн Амиго Сильвер</span><span class="it-sup">Лудинг</span><span class="it-sub">Мексика · 1000 мл</span></div><span class="it-price">3 350 ₽</span></div>
+<div class="item" data-s="буэн амиго голд мексика лудинг 1000 текила"><div class="it-main"><span class="it-name">Буэн Амиго Голд</span><span class="it-sup">Лудинг</span><span class="it-sub">Мексика · 1000 мл</span></div><span class="it-price">3 350 ₽</span></div>
+<div class="item" data-s="сальвадо сильвер мексика центробалт 700 текила"><div class="it-main"><span class="it-name">Сальвадо Сильвер</span><span class="it-sup">Центробалт</span><span class="it-sub">Мексика · 700 мл</span></div><span class="it-price">1 900 ₽</span></div>
+<div class="item" data-s="текила ольмека сильвер мексика эковайн 1000 текила"><div class="it-main"><span class="it-name">Текила Ольмека Сильвер</span><span class="it-sup">Эковайн</span><span class="it-sub">Мексика · 1000 мл</span></div><span class="it-price">2 700 ₽</span></div>
 </section>
 <section class="demo-panel" data-cat="c10" style="--dot:#E0684F"><div class="cat-head"><span class="dot" style="background:#E0684F"></span><h2>Аперитив</h2><span class="n">2</span></div>
-<div class="item" data-s="люксардо аперитиво италия эковайн 750 аперитив"><div class="it-main"><span class="it-name">Люксардо Аперитиво</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 500 ₽</span></div>
-<div class="item" data-s="люксардо биттер италия эковайн 750 аперитив"><div class="it-main"><span class="it-name">Люксардо Биттер</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 790 ₽</span></div>
+<div class="item" data-s="люксардо аперитиво италия эковайн 750 аперитив"><div class="it-main"><span class="it-name">Люксардо Аперитиво</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">2 800 ₽</span></div>
+<div class="item" data-s="люксардо биттер италия эковайн 750 аперитив"><div class="it-main"><span class="it-name">Люксардо Биттер</span><span class="it-sup">Эковайн</span><span class="it-sub">Италия · 750 мл</span></div><span class="it-price">3 100 ₽</span></div>
 </section>
 <section class="demo-panel" data-cat="c11" style="--dot:#B889B8"><div class="cat-head"><span class="dot" style="background:#B889B8"></span><h2>Вермут</h2><span class="n">1</span></div>
-<div class="item" data-s="мартини бьянко, розе, россо, экстра драй, фиеро италия неско 1000 вермут"><div class="it-main"><span class="it-name">Мартини Бьянко, Розе, Россо, Экстра Драй, Фиеро</span><span class="it-sup">Неско</span><span class="it-sub">Италия · 1000 мл</span></div><span class="it-price">2 300 ₽</span></div>
+<div class="item" data-s="мартини бьянко, розе, россо, экстра драй, фиеро италия неско 1000 вермут"><div class="it-main"><span class="it-name">Мартини Бьянко, Розе, Россо, Экстра Драй, Фиеро</span><span class="it-sup">Неско</span><span class="it-sub">Италия · 1000 мл</span></div><span class="it-price">3 050 ₽</span></div>
 </section>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
 </main>
@@ -822,6 +826,183 @@
 <div class="bq-toast" id="bqToast" hidden></div>
 <datalist id="bqSup"></datalist><datalist id="bqCountry"></datalist>
 <script src="core.js"></script>
+<script>
+(function(){
+  var BQP='data/banquet-price.json', VER='';
+  var META=[['c0','#E6C97A','Игристые вина'],['c1','#D9CF8A','Белые вина'],['c2','#B5495B','Красные вина'],['c3','#8FB7D4','Водка'],['c4','#C88A4E','Виски'],['c5','#B8743A','Коньяк'],['c6','#7FB08A','Джин'],['c7','#C27C4A','Ром'],['c8','#9A7BC0','Чача'],['c9','#D8B04A','Текила'],['c10','#E0684F','Аперитив'],['c11','#B889B8','Вермут']];
+  var SEC={'игристые вина':'c0','игристое вино':'c0','игристое':'c0','белое вино':'c1','белые вина':'c1','белое':'c1','красное вино':'c2','красные вина':'c2','красное':'c2','водка':'c3','виски':'c4','коньяк':'c5','коньяки':'c5','джин':'c6','ром':'c7','чача':'c8','текила':'c9','аперетив':'c10','аперитив':'c10','вермут':'c11','вермуты':'c11'};
+  function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function money(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽'; }
+  function itemHTML(it,kind){
+    var sub=[it.country,it.vol?it.vol+' мл':''].filter(Boolean).join(' · ');
+    var hay=[it.name,it.country,it.sup,it.vol||'',kind].filter(function(x){ return x!==''; }).join(' ').toLowerCase();
+    return '<div class="item" data-s="'+esc(hay)+'"><div class="it-main"><span class="it-name">'+esc(it.name)+'</span>'+(it.sup?'<span class="it-sup">'+esc(it.sup)+'</span>':'')+'<span class="it-sub">'+esc(sub)+'</span></div><span class="it-price">'+money(it.price)+'</span></div>';
+  }
+  function okData(d){ if(!d||!d.items||typeof d.items!=='object') return false; var n=0; META.forEach(function(m){ var a=d.items[m[0]]; if(a&&!Array.isArray(a)) n=-1e9; else n+=(a||[]).length; }); return n>0; }
+  // заменяет позиции во всех разделах на присланные (разделы и их оформление остаются)
+  function render(items){
+    META.forEach(function(m){
+      var p=document.querySelector('.demo-panel[data-cat="'+m[0]+'"]'); if(!p) return;
+      var list=items[m[0]]||[];
+      Array.prototype.slice.call(p.querySelectorAll('.item')).forEach(function(x){ x.parentNode.removeChild(x); });
+      p.insertAdjacentHTML('beforeend','\n'+list.map(function(it){ return itemHTML(it,m[2]); }).join('\n')+'\n');
+      var n=p.querySelector('.cat-head .n'); if(n) n.textContent=list.length;
+    });
+  }
+  try{ var cd=window.HIP&&HIP.cached(BQP); if(okData(cd)){ render(cd.items); VER=cd.updated||''; } }catch(e){}
+  // --- чтение .xlsx прямо в браузере (zip + xml), без внешних библиотек ---
+  function rd16(a,o){ return a[o]|(a[o+1]<<8); }
+  function rd32(a,o){ return (a[o]|(a[o+1]<<8)|(a[o+2]<<16)|(a[o+3]<<24))>>>0; }
+  async function inflateRaw(bytes){ var ds=new DecompressionStream('deflate-raw'); return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer()); }
+  function unzip(buf){
+    var a=new Uint8Array(buf), n=a.length, e=-1;
+    for(var i=n-22;i>=Math.max(0,n-70000);i--){ if(rd32(a,i)===0x06054b50){ e=i; break; } }
+    if(e<0) throw new Error('Это не файл .xlsx.');
+    var cnt=rd16(a,e+10), off=rd32(a,e+16), files={};
+    for(var k=0;k<cnt;k++){
+      if(rd32(a,off)!==0x02014b50) break;
+      var meth=rd16(a,off+10), csz=rd32(a,off+20), nl=rd16(a,off+28), xl=rd16(a,off+30), cl=rd16(a,off+32), lo=rd32(a,off+42);
+      files[new TextDecoder().decode(a.subarray(off+46,off+46+nl))]={meth:meth,csz:csz,lo:lo}; off+=46+nl+xl+cl;
+    }
+    return {files:files,a:a};
+  }
+  async function zget(z,name){
+    var f=z.files[name]; if(!f) return null; var a=z.a, lo=f.lo, s0=lo+30+rd16(a,lo+26)+rd16(a,lo+28), data=a.subarray(s0,s0+f.csz);
+    if(f.meth===0) return new TextDecoder().decode(data);
+    if(f.meth===8) return new TextDecoder().decode(await inflateRaw(data));
+    throw new Error('Неподдерживаемое сжатие в файле.');
+  }
+  function colIdx(ref){ var m=/^([A-Z]+)/.exec(ref); var n=0; for(var i=0;i<m[1].length;i++) n=n*26+(m[1].charCodeAt(i)-64); return n-1; }
+  function xmlText(node){ var ts=node.getElementsByTagName('t'), s=''; for(var i=0;i<ts.length;i++){ var p=ts[i].parentNode; if(p&&p.nodeName==='rPh') continue; s+=ts[i].textContent; } return s; }
+  // все листы: [{name, rows:{номер строки Excel: [значения по колонкам A,B,C…]}, max}]
+  async function readXlsxSheets(buf){
+    if(typeof DecompressionStream==='undefined') throw new Error('Этот браузер не умеет открывать .xlsx. Открой карту в Safari или Chrome (обнови iOS до 16.4 и новее).');
+    var z=unzip(buf), ss=[], sx=await zget(z,'xl/sharedStrings.xml');
+    if(sx){ var sd=new DOMParser().parseFromString(sx,'application/xml'), sis=sd.getElementsByTagName('si'); for(var i=0;i<sis.length;i++) ss.push(xmlText(sis[i])); }
+    var wbx=await zget(z,'xl/workbook.xml'), rels=await zget(z,'xl/_rels/workbook.xml.rels'); if(!wbx||!rels) throw new Error('Это не файл .xlsx.');
+    var tg={}, rd=new DOMParser().parseFromString(rels,'application/xml').getElementsByTagName('Relationship');
+    for(var q=0;q<rd.length;q++){ var t=rd[q].getAttribute('Target')||''; tg[rd[q].getAttribute('Id')]=t.replace(/^\/?(xl\/)?/,'xl/'); }
+    var sh=new DOMParser().parseFromString(wbx,'application/xml').getElementsByTagName('sheet'), out=[];
+    for(var s=0;s<sh.length;s++){
+      var rid=sh[s].getAttribute('r:id'), path=tg[rid]; if(!path||!z.files[path]) continue;
+      var d=new DOMParser().parseFromString(await zget(z,path),'application/xml'), rows={}, max=0, rs=d.getElementsByTagName('row');
+      for(var r=0;r<rs.length;r++){
+        var rn=parseInt(rs[r].getAttribute('r'),10)||(r+1), cs=rs[r].getElementsByTagName('c'), row=[];
+        for(var c=0;c<cs.length;c++){
+          var cell=cs[c], ref=cell.getAttribute('r'), ty=cell.getAttribute('t'), v=cell.getElementsByTagName('v')[0], val=null;
+          if(ty==='s'&&v) val=ss[parseInt(v.textContent,10)]; else if(ty==='inlineStr') val=xmlText(cell); else if(v) val=(ty==='str'||ty==='e')?v.textContent:parseFloat(v.textContent);
+          if(ref) row[colIdx(ref)]=val;
+        }
+        rows[rn]=row; if(rn>max) max=rn;
+      }
+      out.push({name:sh[s].getAttribute('name')||'',rows:rows,max:max});
+    }
+    if(!out.length) throw new Error('В файле нет листов.');
+    return out;
+  }
+  function cellS(x){ return (x===undefined||x===null)?'':String(x).replace(/\s+/g,' ').trim(); }
+
+  // ----- чтение прайса -----
+  var KEEP={'ВСОП':1,'ДО':1};
+  function fixcaps(name){
+    return name.split(' ').map(function(w){
+      var up=w.length>3&&w===w.toUpperCase()&&w!==w.toLowerCase()&&!KEEP[w];
+      if(up){ var l=w.toLowerCase(), i=l.search(/[a-zа-яё]/); w=i<0?l:l.slice(0,i)+l.charAt(i).toUpperCase()+l.slice(i+1); if(w==='Выдержка') w='выдержка'; if(w==='Лет') w='лет'; }
+      else if(w==='ЛЕТ') w='лет';
+      return w;
+    }).join(' ');
+  }
+  function clean(raw){
+    var n=String(raw).replace(/\s+/g,' ').trim(), country='', m=/\(\s*([^()]+?)\s*\)\s*$/.exec(n);
+    if(m){ country=m[1]==='Азейбарджан'?'Азербайджан':m[1]; n=n.slice(0,m.index).trim(); }
+    n=n.replace(/["“”]\s*([^"“”]+?)\s*["“”]/g,'«$1»').replace(/«\s+/g,'«').replace(/\s+»/g,'»');
+    n=fixcaps(n);
+    if(n.charAt(0)==='«'&&n.charAt(n.length-1)==='»'&&n.split('«').length===2) n=n.slice(1,-1);
+    if(n.indexOf('°')<0) n=n.replace(/(Чача .*?)\s(4[04])(\s|$)/,'$1 $2°$3');
+    return {name:n,country:country};
+  }
+  function key0(a){ return a.replace(/[:\s]+$/,''); }
+  function parsePrice(sheets){
+    var best=null;
+    sheets.forEach(function(sh){
+      var items={}, cur=null, unk='', skipped={}, n=0; META.forEach(function(m){ items[m[0]]=[]; });
+      for(var r=1;r<=sh.max;r++){
+        var rw=sh.rows[r]; if(!rw) continue;
+        var a=cellS(rw[0]); if(!a) continue;
+        if(/^итого/i.test(a)) break;
+        var key=a.replace(/[:\s]+$/,'').toLowerCase(), price=rw[4], isNum=(typeof price==='number'&&isFinite(price));
+        var noVol=(rw[1]===null||rw[1]===undefined||rw[1]==='')&&(rw[2]===null||rw[2]===undefined||rw[2]==='');
+        if(noVol&&(SEC[key]||/:\s*$/.test(a))){ cur=SEC[key]||null; unk=cur?'':key0(a); if(unk) skipped[unk]=0; continue; }
+        if(!isNum||price<=0) continue;
+        if(!cur){ if(unk) skipped[unk]++; continue; }
+        var c=clean(a), vm=/\d+/.exec(String(rw[1]===undefined||rw[1]===null?'':rw[1])), sup=cellS(rw[2]); if(sup==='ЦБ') sup='Центробалт';
+        items[cur].push({name:c.name,sup:sup,country:c.country,vol:vm?parseInt(vm[0],10):null,price:Math.round(price)}); n++;
+      }
+      if(n>0&&(!best||n>best.n)) best={items:items,n:n,skipped:skipped,sheet:sh.name};
+    });
+    if(!best) throw new Error('nohdr');
+    return best;
+  }
+  function ikey(i){ return (i.name+'|'+(i.vol||'')+'|'+i.sup).toLowerCase(); }
+  function curItems(){
+    var out=[]; META.forEach(function(m){ var p=document.querySelector('.demo-panel[data-cat="'+m[0]+'"]'); if(!p) return;
+      p.querySelectorAll('.item').forEach(function(it){ function t(c){ var e=it.querySelector(c); return e?e.textContent.trim():''; }
+        var vm=/(\d+)\s*мл/.exec(t('.it-sub')); out.push({name:t('.it-name'),sup:t('.it-sup'),vol:vm?+vm[1]:null,price:parseInt(t('.it-price').replace(/\D/g,''),10)||0,k:m[2]}); }); });
+    return out;
+  }
+  function plan(parsed){
+    var old={}, now={}, add=[], del=[], chg=[];
+    curItems().forEach(function(i){ old[ikey(i)]=i; });
+    META.forEach(function(m){ parsed.items[m[0]].forEach(function(i){ var k=ikey(i); now[k]=1; var o=old[k]; if(!o) add.push(i.name+' · '+m[2]+' · '+money(i.price)); else if(o.price!==i.price) chg.push(i.name+': '+money(o.price)+' → '+money(i.price)); }); });
+    Object.keys(old).forEach(function(k){ if(!now[k]) del.push(old[k].name+' · '+old[k].k); });
+    return {add:add,del:del,chg:chg};
+  }
+  function loadAdmin(){
+    var f=document.getElementById('bqUpFile'); f.value=''; f.click();
+  }
+  var upBtn=document.getElementById('bqUp'), upFile=document.getElementById('bqUpFile');
+  if(upBtn){
+    upBtn.addEventListener('click',function(){ if(!HIP.isAdmin()){ HIP.adminDialog(function(){ loadAdmin(); }); return; } loadAdmin(); });
+    upFile.addEventListener('change',function(){
+      var f=upFile.files&&upFile.files[0]; if(!f) return;
+      var d=HIP.dialog('<h3>Читаю спецпрайс…</h3><p></p>'); d.el.querySelector('p').textContent=f.name;
+      function fail(e){
+        d.el.innerHTML='<h3>Не получилось прочитать</h3><p></p><button class="main" id="x1">Закрыть</button>';
+        d.el.querySelector('p').textContent=(e&&e.message&&e.message!=='nohdr'&&!/Failed|is not|undefined/.test(e.message))?e.message:'Это не похоже на банкетный спецпрайс (нужен .xlsx: название, объём, поставщик, цены; разделы «Белое вино:», «Водка:» и т.д.).';
+        d.el.querySelector('#x1').onclick=d.close;
+      }
+      f.arrayBuffer().then(function(buf){ return readXlsxSheets(buf); }).then(function(sh){
+        var pr=parsePrice(sh), pl=plan(pr), sk=Object.keys(pr.skipped);
+        d.el.innerHTML='<h3>Спецпрайс прочитан</h3><p id="s1"></p><div class="bl-list" id="l1"></div><button class="main" id="ok1"></button><button id="x1">Отмена</button>';
+        d.el.querySelector('#s1').textContent='В файле позиций: '+pr.n+'. Добавится: '+pl.add.length+', удалится: '+pl.del.length+', изменится цена: '+pl.chg.length+'. Все старые позиции заменяются новыми; уже внесённые банкеты не меняются.';
+        var L=d.el.querySelector('#l1');
+        function block(t,arr){ if(!arr.length) return; var b=document.createElement('b'); b.textContent=t+' ('+arr.length+')'; L.appendChild(b); arr.slice(0,40).forEach(function(a){ var e=document.createElement('div'); e.textContent=a; L.appendChild(e); }); if(arr.length>40){ var m=document.createElement('div'); m.textContent='…и ещё '+(arr.length-40); L.appendChild(m); } }
+        block('Добавятся',pl.add); block('Удалятся',pl.del); block('Другая цена',pl.chg);
+        if(sk.length){ var w=document.createElement('b'); w.textContent='Не распознан раздел — пропущено'; L.appendChild(w); sk.forEach(function(k){ var e=document.createElement('div'); e.textContent='«'+k+'»: '+pr.skipped[k]+' поз.'; L.appendChild(e); }); }
+        var ok=d.el.querySelector('#ok1'); ok.textContent='Применить'; d.el.querySelector('#x1').onclick=d.close;
+        ok.onclick=function(){
+          ok.disabled=true; ok.textContent='Сохраняю…';
+          HIP.update(function(st){ st.v=1; st.items=pr.items; st.file=f.name; return st; },BQP).then(function(){
+            d.el.innerHTML='<h3>Спецпрайс обновлён</h3><p>Страница сейчас перезагрузится.</p>'; setTimeout(function(){ location.reload(); },800);
+          }).catch(function(e){
+            d.el.innerHTML='<h3>Не удалось сохранить</h3><p></p><button class="main" id="x1">Закрыть</button>'; d.el.querySelector('p').textContent=(e&&e.message)||'Ошибка записи.'; d.el.querySelector('#x1').onclick=d.close;
+          });
+        };
+      }).catch(fail);
+    });
+  }
+  // у остальных телефонов новый прайс подхватывается сам (страница один раз перезагружается)
+  setTimeout(function(){ if(!window.HIP) return;
+    HIP.read(BQP).then(function(d){
+      if(!okData(d)||(d.updated||'')===VER) return;
+      var a=document.activeElement; if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+      var b=document.getElementById('bq'), c=document.getElementById('bqAdd'); if((b&&!b.hidden)||(c&&!c.hidden)||document.querySelector('.hip-ov')) return;
+      try{ if(sessionStorage.getItem('bq:rl')===d.updated) return; sessionStorage.setItem('bq:rl',d.updated); }catch(e){ return; }
+      location.reload();
+    }).catch(function(){});
+  },700);
+})();
+</script>
 <script>
 (function(){
   // ---------- Предстоящие банкеты: список хранится в браузере этого устройства ----------

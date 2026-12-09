@@ -387,6 +387,18 @@
   .ing-table th:first-child, .ing-table td:first-child, .group th:first-child, .group td:first-child{padding-left:14px;}
   .ing-table th:last-child, .ing-table td:last-child, .group th:last-child, .group td:last-child{padding-right:14px;}
   .inv-send, .sc-go{height:var(--h-ctl); padding:0 20px; border-radius:var(--r-md); font:700 .9rem 'Manrope',sans-serif;}
+  .xa-wrap{margin:10px 0 0; text-align:center; display:none;}
+  body.hip-admin .xa-wrap{display:block;}
+  .xa-btn{height:34px; padding:0 14px; border:1px solid var(--row-line); border-radius:6px; background:var(--field); color:var(--accent-ink,var(--accent)); font:600 .78rem 'Manrope',system-ui,sans-serif; box-shadow:none;}
+  .xa-btn:active{background:color-mix(in srgb, var(--accent) 16%, transparent);}
+  .hip-sh .xg{display:flex; flex-wrap:wrap; gap:6px;}
+  .hip-sh .xg button{height:34px; padding:0 12px; font-size:.82rem;}
+  .hip-sh .xg button.on{background:var(--accent,#C88A4E); border-color:transparent; color:var(--bg,#241611); font-weight:600;}
+  .hip-sh .xl{display:flex; flex-direction:column; gap:4px; max-height:30vh; overflow:auto;}
+  .hip-sh .xl div{display:flex; align-items:center; gap:8px; font-size:.84rem; min-height:34px;}
+  .hip-sh .xl span{flex:1; min-width:0; word-break:break-word;}
+  .hip-sh .xl small{color:var(--muted,#C9B4A2); font-size:.72rem;}
+  .hip-sh .xl button{height:30px; width:34px; padding:0; flex:0 0 auto;}
   .scale-btn{height:40px; padding:0 16px; border-radius:var(--r-md);}
   .sc-chip{height:42px; padding:0 14px; border-radius:var(--r-md);}
   .inv-sheet button, .sc-x{border-radius:var(--r-md);}
@@ -653,6 +665,7 @@
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
 <p class="inv-prog" id="prog"></p>
+<p class="xa-wrap"><button class="xa-btn" id="addPos" type="button">+ Добавить позицию</button></p>
 </main>
 <div class="inv-dock"><button class="inv-send" id="send" type="button">Собрать бланк</button></div>
 <div class="inv-modal" id="modal" hidden><div class="inv-sheet" id="sheet"></div></div>
@@ -663,9 +676,13 @@
     <a class="sig-tg" href="https://t.me/wish_adc" target="_blank" rel="noopener">@wish_adc</a>
   </div>
 </footer>
+<script src="core.js"></script>
 <script>
 (function(){
-  var POS=[{"id":"tea07","g":"tea","s":0,"n":"Асамуши сенча","u":"гр.","c":"B7"},{"id":"tea08","g":"tea","s":0,"n":"Ассам","u":"гр.","c":"B8"},{"id":"tea09","g":"tea","s":0,"n":"Брусничный лист с ромашкой","u":"гр.","c":"B9"},{"id":"tea010","g":"tea","s":0,"n":"Витаминный","u":"гр.","c":"B10"},{"id":"tea011","g":"tea","s":0,"n":"Голубая маття","u":"гр.","c":"B11"},{"id":"tea012","g":"tea","s":0,"n":"Да Хун Пао","u":"гр.","c":"B12"},{"id":"tea013","g":"tea","s":0,"n":"Для умников ( для настр.и конц.)","u":"гр.","c":"B13"},{"id":"tea014","g":"tea","s":0,"n":"Дянь хун","u":"гр.","c":"B14"},{"id":"tea015","g":"tea","s":0,"n":"Иван чай","u":"гр.","c":"B15"},{"id":"tea016","g":"tea","s":0,"n":"Инь ло (Серебряные Спирали)","u":"гр.","c":"B16"},{"id":"tea017","g":"tea","s":0,"n":"Китайская роза","u":"гр.","c":"B17"},{"id":"tea018","g":"tea","s":0,"n":"Гречишный (гранулы)","u":"гр.","c":"B18"},{"id":"tea019","g":"tea","s":0,"n":"Ли Чжи Хун Ча","u":"гр.","c":"B19"},{"id":"tea020","g":"tea","s":0,"n":"Липа с мятой","u":"гр.","c":"B20"},{"id":"tea021","g":"tea","s":0,"n":"Масала","u":"гр.","c":"B21"},{"id":"tea022","g":"tea","s":0,"n":"Лесной","u":"гр.","c":"B22"},{"id":"tea023","g":"tea","s":0,"n":"Травяной, Сказка","u":"гр.","c":"B23"},{"id":"tea024","g":"tea","s":0,"n":"Моли Хуа Ча (с цветами Жасмина)","u":"гр.","c":"B24"},{"id":"tea025","g":"tea","s":0,"n":"Молочный улун","u":"гр.","c":"B25"},{"id":"tea026","g":"tea","s":0,"n":"Ройбос","u":"гр.","c":"B26"},{"id":"tea027","g":"tea","s":0,"n":"Ромашка","u":"гр.","c":"B27"},{"id":"tea028","g":"tea","s":0,"n":"Саган Дайля","u":"гр.","c":"B28"},{"id":"tea029","g":"tea","s":0,"n":"Тайский синий","u":"гр.","c":"B29"},{"id":"tea030","g":"tea","s":0,"n":"Те Гуан Инь","u":"гр.","c":"B30"},{"id":"tea031","g":"tea","s":0,"n":"Травяной сбор","u":"гр.","c":"B31"},{"id":"tea032","g":"tea","s":0,"n":"Улун Медовая Дыня","u":"гр.","c":"B32"},{"id":"tea033","g":"tea","s":0,"n":"Хризантема","u":"гр.","c":"B33"},{"id":"tea034","g":"tea","s":0,"n":"Цейлон (плантационный)","u":"гр.","c":"B34"},{"id":"tea035","g":"tea","s":0,"n":"Чень Нянь Пуэр (10 лет)","u":"гр.","c":"B35"},{"id":"tea036","g":"tea","s":0,"n":"Эрл грей","u":"гр.","c":"B36"},{"id":"tea037","g":"tea","s":0,"n":"Ягодный (для настр. на складе)","u":"гр.","c":"B37"},{"id":"tea038","g":"tea","s":0,"n":"Красная Маття (свекла)","u":"гр.","c":"B38"},{"id":"tea039","g":"tea","s":0,"n":"Релакс","u":"гр.","c":"B39"},{"id":"tea040","g":"tea","s":0,"n":"Дикий Пуэр","u":"гр.","c":"B40"},{"id":"tea041","g":"tea","s":0,"n":"Тай Му Дзин Хоу (Золотая обезьяна)","u":"гр.","c":"B41"},{"id":"tea042","g":"tea","s":0,"n":"Таежный","u":"гр.","c":"B42"},{"id":"gro07","g":"gro","s":0,"n":"Пюре Дыня","u":"гр.","c":"E7"},{"id":"gro08","g":"gro","s":0,"n":"Пюре Ревень","u":"гр.","c":"E8"},{"id":"gro09","g":"gro","s":0,"n":"Пюре Клубника-Фейхоа","u":"гр.","c":"E9"},{"id":"gro010","g":"gro","s":0,"n":"Пюре Манго-Маракуйа","u":"гр.","c":"E10"},{"id":"gro011","g":"gro","s":0,"n":"Гель Алое","u":"гр.","c":"E11"},{"id":"gro012","g":"gro","s":0,"n":"Шафран","u":"гр.","c":"E12"},{"id":"gro013","g":"gro","s":0,"n":"Свечи","u":"гр.","c":"E13"},{"id":"syr015","g":"syr","s":0,"n":"Сироп Карамель","u":"гр.","c":"E15"},{"id":"syr016","g":"syr","s":0,"n":"Сироп Кокосовый","u":"гр.","c":"E16"},{"id":"syr017","g":"syr","s":0,"n":"Сироп Маракуйа","u":"гр.","c":"E17"},{"id":"syr018","g":"syr","s":0,"n":"Варенье с шишками и кедр.орехом","u":"гр.","c":"E18"},{"id":"syr019","g":"syr","s":0,"n":"Пюре Черника-Лаванда","u":"гр.","c":"E19"},{"id":"syr020","g":"syr","s":0,"n":"Сироп Шиповника","u":"гр.","c":"E20"},{"id":"syr021","g":"syr","s":0,"n":"Джус-боллы «Йогурт»","u":"гр.","c":"E21"},{"id":"syr022","g":"syr","s":0,"n":"Джус-боллы «Клубника»","u":"гр.","c":"E22"},{"id":"spi024","g":"spi","s":0,"n":"Анис/Бадьян","u":"гр.","c":"E24"},{"id":"spi025","g":"spi","s":0,"n":"Гвоздика","u":"гр.","c":"E25"},{"id":"spi026","g":"spi","s":0,"n":"Кардамон","u":"гр.","c":"E26"},{"id":"spi027","g":"spi","s":0,"n":"Корица палочки","u":"гр.","c":"E27"},{"id":"spi028","g":"spi","s":0,"n":"Мускатный орех","u":"гр.","c":"E28"},{"id":"spi029","g":"spi","s":0,"n":"Елевая хвоя","u":"гр.","c":"E29"},{"id":"spi030","g":"spi","s":0,"n":"Лаванда","u":"гр.","c":"E30"},{"id":"spi031","g":"spi","s":0,"n":"Мята сухая","u":"гр.","c":"E31"},{"id":"spi032","g":"spi","s":0,"n":"Чабрец сухой","u":"гр.","c":"E32"},{"id":"ware035","g":"ware","s":0,"n":"Чайник 1200 мл (Бамбуковый)","u":"шт.","c":"E35"},{"id":"ware036","g":"ware","s":0,"n":"Чайник 800 мл Пружинка (Бамбук)","u":"шт.","c":"E36"},{"id":"ware037","g":"ware","s":0,"n":"Чайник 800 мл Сито","u":"шт.","c":"E37"},{"id":"ware038","g":"ware","s":0,"n":"Подсвечник (обыч сердечки)","u":"шт.","c":"E38"},{"id":"ware039","g":"ware","s":0,"n":"Подсвечник (сердечки + металл)","u":"шт.","c":"E39"},{"id":"ware040","g":"ware","s":0,"n":"Пиала на 100/150 мл","u":"шт.","c":"E40"},{"id":"ware041","g":"ware","s":0,"n":"Гранен стакан для авторских 250 мл","u":"шт.","c":"E41"},{"id":"ware042","g":"ware","s":0,"n":"Бокал для ХЛ 470 мл","u":"шт.","c":"E42"},{"id":"ware043","g":"ware","s":0,"n":"Графин ХЛ 1000 мл","u":"шт.","c":"E43"},{"id":"ware044","g":"ware","s":0,"n":"Гайвань","u":"шт.","c":"E44"}], GROUPS=[{"k":"tea","t":"Чай","dot":"#7FB08A"},{"k":"gro","t":"Бакалея со склада","dot":"#C88A4E"},{"k":"syr","t":"Сиропы и спец","dot":"#B889B8"},{"k":"spi","t":"Специи со склада","dot":"#C27C4A"},{"k":"ware","t":"Посуда и инвентарь","dot":"#8FB7D4"}];
+  var BASE=[{"id":"tea07","g":"tea","s":0,"n":"Асамуши сенча","u":"гр.","c":"B7"},{"id":"tea08","g":"tea","s":0,"n":"Ассам","u":"гр.","c":"B8"},{"id":"tea09","g":"tea","s":0,"n":"Брусничный лист с ромашкой","u":"гр.","c":"B9"},{"id":"tea010","g":"tea","s":0,"n":"Витаминный","u":"гр.","c":"B10"},{"id":"tea011","g":"tea","s":0,"n":"Голубая маття","u":"гр.","c":"B11"},{"id":"tea012","g":"tea","s":0,"n":"Да Хун Пао","u":"гр.","c":"B12"},{"id":"tea013","g":"tea","s":0,"n":"Для умников ( для настр.и конц.)","u":"гр.","c":"B13"},{"id":"tea014","g":"tea","s":0,"n":"Дянь хун","u":"гр.","c":"B14"},{"id":"tea015","g":"tea","s":0,"n":"Иван чай","u":"гр.","c":"B15"},{"id":"tea016","g":"tea","s":0,"n":"Инь ло (Серебряные Спирали)","u":"гр.","c":"B16"},{"id":"tea017","g":"tea","s":0,"n":"Китайская роза","u":"гр.","c":"B17"},{"id":"tea018","g":"tea","s":0,"n":"Гречишный (гранулы)","u":"гр.","c":"B18"},{"id":"tea019","g":"tea","s":0,"n":"Ли Чжи Хун Ча","u":"гр.","c":"B19"},{"id":"tea020","g":"tea","s":0,"n":"Липа с мятой","u":"гр.","c":"B20"},{"id":"tea021","g":"tea","s":0,"n":"Масала","u":"гр.","c":"B21"},{"id":"tea022","g":"tea","s":0,"n":"Лесной","u":"гр.","c":"B22"},{"id":"tea023","g":"tea","s":0,"n":"Травяной, Сказка","u":"гр.","c":"B23"},{"id":"tea024","g":"tea","s":0,"n":"Моли Хуа Ча (с цветами Жасмина)","u":"гр.","c":"B24"},{"id":"tea025","g":"tea","s":0,"n":"Молочный улун","u":"гр.","c":"B25"},{"id":"tea026","g":"tea","s":0,"n":"Ройбос","u":"гр.","c":"B26"},{"id":"tea027","g":"tea","s":0,"n":"Ромашка","u":"гр.","c":"B27"},{"id":"tea028","g":"tea","s":0,"n":"Саган Дайля","u":"гр.","c":"B28"},{"id":"tea029","g":"tea","s":0,"n":"Тайский синий","u":"гр.","c":"B29"},{"id":"tea030","g":"tea","s":0,"n":"Те Гуан Инь","u":"гр.","c":"B30"},{"id":"tea031","g":"tea","s":0,"n":"Травяной сбор","u":"гр.","c":"B31"},{"id":"tea032","g":"tea","s":0,"n":"Улун Медовая Дыня","u":"гр.","c":"B32"},{"id":"tea033","g":"tea","s":0,"n":"Хризантема","u":"гр.","c":"B33"},{"id":"tea034","g":"tea","s":0,"n":"Цейлон (плантационный)","u":"гр.","c":"B34"},{"id":"tea035","g":"tea","s":0,"n":"Чень Нянь Пуэр (10 лет)","u":"гр.","c":"B35"},{"id":"tea036","g":"tea","s":0,"n":"Эрл грей","u":"гр.","c":"B36"},{"id":"tea037","g":"tea","s":0,"n":"Ягодный (для настр. на складе)","u":"гр.","c":"B37"},{"id":"tea038","g":"tea","s":0,"n":"Красная Маття (свекла)","u":"гр.","c":"B38"},{"id":"tea039","g":"tea","s":0,"n":"Релакс","u":"гр.","c":"B39"},{"id":"tea040","g":"tea","s":0,"n":"Дикий Пуэр","u":"гр.","c":"B40"},{"id":"tea041","g":"tea","s":0,"n":"Тай Му Дзин Хоу (Золотая обезьяна)","u":"гр.","c":"B41"},{"id":"tea042","g":"tea","s":0,"n":"Таежный","u":"гр.","c":"B42"},{"id":"gro07","g":"gro","s":0,"n":"Пюре Дыня","u":"гр.","c":"E7"},{"id":"gro08","g":"gro","s":0,"n":"Пюре Ревень","u":"гр.","c":"E8"},{"id":"gro09","g":"gro","s":0,"n":"Пюре Клубника-Фейхоа","u":"гр.","c":"E9"},{"id":"gro010","g":"gro","s":0,"n":"Пюре Манго-Маракуйа","u":"гр.","c":"E10"},{"id":"gro011","g":"gro","s":0,"n":"Гель Алое","u":"гр.","c":"E11"},{"id":"gro012","g":"gro","s":0,"n":"Шафран","u":"гр.","c":"E12"},{"id":"gro013","g":"gro","s":0,"n":"Свечи","u":"гр.","c":"E13"},{"id":"syr015","g":"syr","s":0,"n":"Сироп Карамель","u":"гр.","c":"E15"},{"id":"syr016","g":"syr","s":0,"n":"Сироп Кокосовый","u":"гр.","c":"E16"},{"id":"syr017","g":"syr","s":0,"n":"Сироп Маракуйа","u":"гр.","c":"E17"},{"id":"syr018","g":"syr","s":0,"n":"Варенье с шишками и кедр.орехом","u":"гр.","c":"E18"},{"id":"syr019","g":"syr","s":0,"n":"Пюре Черника-Лаванда","u":"гр.","c":"E19"},{"id":"syr020","g":"syr","s":0,"n":"Сироп Шиповника","u":"гр.","c":"E20"},{"id":"syr021","g":"syr","s":0,"n":"Джус-боллы «Йогурт»","u":"гр.","c":"E21"},{"id":"syr022","g":"syr","s":0,"n":"Джус-боллы «Клубника»","u":"гр.","c":"E22"},{"id":"spi024","g":"spi","s":0,"n":"Анис/Бадьян","u":"гр.","c":"E24"},{"id":"spi025","g":"spi","s":0,"n":"Гвоздика","u":"гр.","c":"E25"},{"id":"spi026","g":"spi","s":0,"n":"Кардамон","u":"гр.","c":"E26"},{"id":"spi027","g":"spi","s":0,"n":"Корица палочки","u":"гр.","c":"E27"},{"id":"spi028","g":"spi","s":0,"n":"Мускатный орех","u":"гр.","c":"E28"},{"id":"spi029","g":"spi","s":0,"n":"Елевая хвоя","u":"гр.","c":"E29"},{"id":"spi030","g":"spi","s":0,"n":"Лаванда","u":"гр.","c":"E30"},{"id":"spi031","g":"spi","s":0,"n":"Мята сухая","u":"гр.","c":"E31"},{"id":"spi032","g":"spi","s":0,"n":"Чабрец сухой","u":"гр.","c":"E32"},{"id":"ware035","g":"ware","s":0,"n":"Чайник 1200 мл (Бамбуковый)","u":"шт.","c":"E35"},{"id":"ware036","g":"ware","s":0,"n":"Чайник 800 мл Пружинка (Бамбук)","u":"шт.","c":"E36"},{"id":"ware037","g":"ware","s":0,"n":"Чайник 800 мл Сито","u":"шт.","c":"E37"},{"id":"ware038","g":"ware","s":0,"n":"Подсвечник (обыч сердечки)","u":"шт.","c":"E38"},{"id":"ware039","g":"ware","s":0,"n":"Подсвечник (сердечки + металл)","u":"шт.","c":"E39"},{"id":"ware040","g":"ware","s":0,"n":"Пиала на 100/150 мл","u":"шт.","c":"E40"},{"id":"ware041","g":"ware","s":0,"n":"Гранен стакан для авторских 250 мл","u":"шт.","c":"E41"},{"id":"ware042","g":"ware","s":0,"n":"Бокал для ХЛ 470 мл","u":"шт.","c":"E42"},{"id":"ware043","g":"ware","s":0,"n":"Графин ХЛ 1000 мл","u":"шт.","c":"E43"},{"id":"ware044","g":"ware","s":0,"n":"Гайвань","u":"шт.","c":"E44"}], GROUPS=[{"k":"tea","t":"Чай","dot":"#7FB08A"},{"k":"gro","t":"Бакалея со склада","dot":"#C88A4E"},{"k":"syr","t":"Сиропы и спец","dot":"#B889B8"},{"k":"spi","t":"Специи со склада","dot":"#C27C4A"},{"k":"ware","t":"Посуда и инвентарь","dot":"#8FB7D4"}];
+  var POS=BASE.slice(), XP='data/tea-extra.json', XU={tea:'гр.',gro:'гр.',syr:'гр.',spi:'гр.',ware:'шт.'}, XI=[];
+  function setExtra(d){ XI=(d&&Array.isArray(d.items))?d.items.filter(function(x){return x&&x.id&&x.n&&XU[x.g];}):[]; POS=BASE.concat(XI.map(function(x){ return {id:x.id,g:x.g,s:0,n:x.n,u:x.u||XU[x.g],x:1}; })); }
+  try{ setExtra(window.HIP&&HIP.cached(XP)); }catch(e){}
   var KEY='inv:v1', MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', TPL='inventa-template.xlsx';
   var S={v:{},bd:{},tare:{},gross:{},who:'',point:'',monthly:false};
   try{ var raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
@@ -683,6 +700,8 @@
   function req(p){ return !OPT[p.g]; }
   function has(id){ return num(S.v[id])!==null; }
   var list=$('list'), rows=[], secs=[], cat='all';
+  function renderList(){
+  list.innerHTML=''; rows=[]; secs=[];
   GROUPS.forEach(function(g){
     var sec=document.createElement('section'); sec.className='demo-panel'; sec.setAttribute('data-g',g.k); sec.style.setProperty('--dot',g.dot);
     sec.innerHTML='<div class="cat-head"><span class="dot" style="background:'+g.dot+'"></span><h2>'+g.t+'</h2><span class="n"></span></div>';
@@ -701,6 +720,8 @@
     });
     list.appendChild(sec); secs.push(sec);
   });
+  refresh(); apply();
+  }
   function refresh(){
     var need=POS.filter(req), f=need.filter(function(p){return has(p.id);}).length; $('prog').textContent='Заполнено '+f+' из '+need.length;
     secs.forEach(function(sec){ var g=sec.getAttribute('data-g'), items=POS.filter(function(p){return p.g===g;}), d=items.filter(function(p){return has(p.id);}).length;
@@ -722,7 +743,7 @@
   $('q').addEventListener('focus',function(){ if(this.value){ this.value=''; apply(); } });
   var pills=document.querySelectorAll('#pills .pill');
   pills.forEach(function(b){ b.addEventListener('click',function(){ pills.forEach(function(x){x.classList.toggle('on',x===b);}); cat=b.getAttribute('data-cat'); $('q').value=''; apply(); window.scrollTo(0,0); }); });
-  refresh();
+  renderList();
 
   // Тап в поле — курсор всегда в конце: дописываешь «+ ещё пачка», а не вставляешь в середину числа
   function toEnd(el){ var n=el.value.length; try{ el.setSelectionRange(n,n); }catch(e){} }
@@ -739,6 +760,52 @@
     var all=Array.prototype.filter.call(list.querySelectorAll('.inv-in'),function(i){ return i.offsetParent!==null; }), i=all.indexOf(t);
     if(i>-1&&i<all.length-1) all[i+1].focus(); else t.blur();
   });
+
+  // ---------- добавление позиций в бланк (админ): общий файл data/tea-extra.json ----------
+  function xsync(){
+    if(!window.HIP) return;
+    HIP.read(XP).then(function(d){ var a=JSON.stringify(XI); setExtra(d); if(JSON.stringify(XI)!==a) renderList(); }).catch(function(){});
+  }
+  xsync();
+  var GT={}; GROUPS.forEach(function(g){ GT[g.k]=g.t; });
+  function addDlg(){
+    if(!window.HIP){ return; }
+    if(!HIP.isAdmin()){ HIP.adminDialog(function(){ addDlg(); }); return; }
+    var cur='tea';
+    var d=HIP.dialog('<h3>Новая позиция</h3><p>Выбери, в какую часть бланка добавить. Позиция появится у всех в инвенте и в итоговом файле.</p>'+
+      '<div class="xg" id="xg">'+GROUPS.map(function(g){ return '<button type="button" data-g="'+g.k+'" class="'+(g.k===cur?'on':'')+'">'+g.t+'</button>'; }).join('')+'</div>'+
+      '<label for="xn">Название</label><input id="xn" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"/>'+
+      '<label for="xu">Единица</label><input id="xu" type="text" autocomplete="off" value="'+XU[cur]+'"/>'+
+      '<p class="err" id="xe"></p><button class="main" id="xok" type="button">Добавить</button>'+
+      '<div class="xl" id="xl"></div><button id="xx" type="button">Закрыть</button>');
+    var el=d.el, xn=el.querySelector('#xn'), xu=el.querySelector('#xu'), xe=el.querySelector('#xe'), xl=el.querySelector('#xl'), ok=el.querySelector('#xok');
+    function fillList(){
+      xl.innerHTML=XI.length?'<p>Добавленные вручную:</p>':'';
+      XI.forEach(function(x){ var r=document.createElement('div'); r.innerHTML='<span></span><button type="button" aria-label="Удалить">×</button>'; r.firstChild.textContent=x.n+' '; var sm=document.createElement('small'); sm.textContent=GT[x.g]; r.firstChild.appendChild(sm);
+        r.lastChild.onclick=function(){ if(r.lastChild.getAttribute('data-sure')!=='1'){ r.lastChild.setAttribute('data-sure','1'); r.lastChild.textContent='Да?'; r.lastChild.style.width='auto'; r.lastChild.style.padding='0 10px'; return; }
+          r.lastChild.disabled=true; save2(function(st){ st.items=(st.items||[]).filter(function(y){ return y.id!==x.id; }); return st; },function(){ fillList(); }); };
+        xl.appendChild(r); });
+    }
+    function save2(fn,done){
+      xe.textContent='Сохраняю…';
+      HIP.update(fn,XP).then(function(st){ setExtra(st); renderList(); xe.textContent=''; done&&done(); }).catch(function(e){ xe.textContent=(e&&e.message)||'Не получилось сохранить.'; ok.disabled=false; });
+    }
+    fillList();
+    el.querySelectorAll('#xg button').forEach(function(b){ b.onclick=function(){
+      var prev=cur; cur=b.getAttribute('data-g'); el.querySelectorAll('#xg button').forEach(function(x){ x.classList.toggle('on',x===b); });
+      if(!xu.value||xu.value===XU[prev]) xu.value=XU[cur]; }; });
+    ok.onclick=function(){
+      var n=xn.value.replace(/\s+/g,' ').trim(), u=xu.value.trim()||XU[cur];
+      if(!n){ xe.textContent='Впиши название.'; return; }
+      var dup=POS.some(function(p){ return norm(p.n)===norm(n); });
+      if(dup&&ok.getAttribute('data-dup')!=='1'){ xe.textContent='Такая позиция уже есть. Нажми «Добавить» ещё раз, если это точно другая.'; ok.setAttribute('data-dup','1'); return; }
+      ok.disabled=true;
+      var id='x'+Date.now().toString(36);
+      save2(function(st){ st.items=(st.items||[]); st.items.push({id:id,g:cur,n:n,u:u}); return st; },function(){ ok.disabled=false; ok.removeAttribute('data-dup'); xn.value=''; fillList(); xe.textContent='Добавлено: '+n; xn.focus(); });
+    };
+    el.querySelector('#xx').onclick=d.close;
+  }
+  $('addPos').addEventListener('click',addDlg);
 
   // ---------- сборка бланка ----------
   var modal=$('modal'), sheet=$('sheet'), file=null, libP=null, tplP=null;
@@ -762,9 +829,28 @@
     if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,fallback); } else fallback();
     function fallback(){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta); }
   }
+  // позиции, добавленные вручную, дописываются под существующими: чай — в колонку A (с 43-й строки), остальное — в D под посудой
+  function placeExtra(w){
+    function cp(src,dst){ dst.style=JSON.parse(JSON.stringify(src.style||{})); }
+    function closeBorder(c){ var b=Object.assign({},c.border||{}); b.bottom={style:'medium'}; c.border=b; }
+    var ex=POS.filter(function(p){return p.x;}), last={};
+    // чай
+    var r=43; ex.filter(function(p){return p.g==='tea';}).forEach(function(p){
+      ['A','B','C'].forEach(function(col){ cp(w.getCell(col+'41'),w.getCell(col+r)); });
+      w.getCell('A'+r).value=p.n; var v=num(S.v[p.id]); if(v!==null) w.getCell('B'+r).value=v; p.c='B'+r; last.t=r; r++; });
+    if(last.t) ['A','B','C'].forEach(function(col){ closeBorder(w.getCell(col+last.t)); });
+    // правая часть: сначала посуда, затем бакалея/сиропы/специи с подзаголовками
+    var q=45, any=false;
+    function put(p){ ['D','E','F'].forEach(function(col){ cp(w.getCell(col+'43'),w.getCell(col+q)); }); w.getCell('D'+q).value=p.n; var v=num(S.v[p.id]); if(v!==null) w.getCell('E'+q).value=v; p.c='E'+q; any=true; q++; }
+    ex.filter(function(p){return p.g==='ware';}).forEach(put);
+    ['gro','syr','spi'].forEach(function(g){ var a=ex.filter(function(p){return p.g===g;}); if(!a.length) return;
+      ['D','E','F'].forEach(function(col){ cp(w.getCell(col+'43'),w.getCell(col+q)); }); var h=w.getCell('D'+q); h.value=GT[g]+' (новое):'; h.font=Object.assign({},h.font||{},{bold:true}); q++; a.forEach(put); });
+    if(any) ['D','E','F'].forEach(function(col){ closeBorder(w.getCell(col+(q-1))); });
+  }
   async function build(){
     await loadLib(); var buf=await loadTpl(); var wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
     var ws=[wb.getWorksheet('Чаи, посуда, бакалея')||wb.worksheets[0], wb.getWorksheet('Инвентарь')||wb.worksheets[1]];
+    placeExtra(ws[0]);
     POS.forEach(function(p){ var v=num(S.v[p.id]); if(v!==null) ws[p.s].getCell(p.c).value=v; if(p.d&&S.monthly){ var b=num(S.bd[p.id]); if(b!==null) ws[p.s].getCell(p.d).value=b; } });
     var extra=wb.getWorksheet('Инвентарь'); if(extra) wb.removeWorksheet(extra.id);
     var out=await wb.xlsx.writeBuffer(); return new File([out],'Инвента_ХиП_'+isoDate+'.xlsx',{type:MIME});
