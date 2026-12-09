@@ -1601,7 +1601,8 @@
   function presetIgn(r){ return /^сок в асс/.test(nrm(r.g))||/клюквенно-брусничный морс/.test(nrm(r.d)); }   // дубли: тот же расход уже в строках «Сок в ассортименте» и «Морс»
   // ---------- ТТК: коктейли, лимонады и премиксы из общего файла data/ttk.json ----------
   var TTK=null; try{ TTK=HIP.cached(HIP.ttkPath); }catch(e){}
-  var TT_LBL={cocktail:'Коктейль',set:'Сет',lemonade:'Лимонад',premix:'Премикс'};
+  var DISH=null; try{ DISH=HIP.cached('data/dishes.json'); }catch(e){}   // справочник iiko: что списывает каждое блюдо (все ТТК, даже вино и одиночные позиции)
+  var TT_LBL={cocktail:'Коктейль',set:'Сет',lemonade:'Лимонад',premix:'Премикс',shots:'Шот',soft:'Напиток',coffee:'Кофе',addon:'Добавка'};
   function ttkKey(s){ return norm(String(s||'')).replace(/[^a-zа-я0-9]+/g,' ').replace(/(\d)\s+мл/g,'$1мл').replace(/\s*премикс\s*/g,' ').replace(/\s+/g,' ').trim(); }
   function ttkList(){ return (TTK&&TTK.cards||[]).filter(function(c){ return c&&c.id&&c.name; }); }
   function ttkById(id){ var a=ttkList(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
@@ -1616,6 +1617,9 @@
   // что списывать на одну порцию карточки: только то, что есть в остатках; лёд, воду и «полуфабрикаты» без остатков отдельно не считаем
   function ttkComps(id){
     var rows=[]; try{ rows=HIP.ttkExpand(TTK,id,1); }catch(e){}
+    return compsOf(rows);
+  }
+  function compsOf(rows){
     var by={}, comps=[], miss=[];
     rows.forEach(function(r){
       var o=r.k&&slOptMap[r.k];
@@ -1633,9 +1637,23 @@
       if(hit||c.type==='premix'||ttkWords(c.name).sort().join(' ')!==dw) return;
       var cm=(/(\d+)мл/.exec(ttkKey(c.name))||[])[1]; if(!ml||!cm||+cm===ml) hit=c;
     });
-    if(!hit) return null;
-    var t=ttkComps(hit.id); if(!t.comps.length) return null;
+    if(!hit) return dishMatch(r,k,dw);
+    var t=ttkComps(hit.id); if(!t.comps.length) return dishMatch(r,k,dw);
     return {c:t.comps,why:'по ТТК «'+hit.name+'»',miss:t.miss};
+  }
+  // блюдо из справочника iiko (data/dishes.json): точное название, потом те же слова в другом порядке
+  function dishFind(k,dw){
+    var D=DISH&&DISH.dishes; if(!D) return null; if(D[k]) return D[k];
+    if(!dw) return null; var hit=null;
+    Object.keys(D).forEach(function(x){ if(!hit&&ttkWords(D[x].t).sort().join(' ')===dw&&(x.match(/\d+/g)||[]).join(',')===(k.match(/\d+/g)||[]).join(',')) hit=D[x]; });
+    return hit;
+  }
+  function dishMatch(r,k,dw){
+    var d=dishFind(k,dw); if(!d) return null;
+    var card={id:'dish',type:'cocktail',name:d.t,ings:d.ings.map(function(i){ return {n:i.n,u:i.u,q:i.q,k:i.k}; })}, rows=[];
+    try{ rows=HIP.ttkExpand({cards:[card]},'dish',1); }catch(e){}
+    var t=compsOf(rows); if(!t.comps.length) return null;
+    return {c:t.comps,why:'по ТТК iiko «'+d.t+'»',miss:t.miss};
   }
   function ttkRank(d,q){
     var dw=ttkWords(d), qw=ttkKey(q||'').split(' ').filter(Boolean), out=[];
@@ -1872,6 +1890,7 @@
     if(!st||!st.baseline){ HIP.dialog('<h3>Данных пока нет</h3><p>Сначала отправь инвенту, потом можно загружать продажи.</p>'); return; }
     rep=null; mapDraft={}; ed=null; slBlock=''; slShow(''); slEdit.hidden=true; slPick.hidden=false; slList.hidden=false; slInfo.hidden=false; buildOpts(); renderRep(); renderSlLog();
     try{ HIP.read(HIP.ttkPath).then(function(d){ if(d&&d.cards){ TTK=d; if(rep&&!ed) renderRep(); } }).catch(function(){}); }catch(e){}
+    try{ HIP.read('data/dishes.json').then(function(d){ if(d&&d.dishes){ DISH=d; if(rep&&!ed) renderRep(); } }).catch(function(){}); }catch(e){}
     spCur=SL; spLayer=1; spLock(); spSlideIn(); SLSC.scrollTop=0;
     try{ history.pushState({sp:1},''); spPushed++; }catch(e){}
   }
