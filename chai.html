@@ -556,6 +556,25 @@
   
 </style>
 <style id="nx4-chai">:root{--muted:#5E5454;}</style>
+<style id="ux2">
+  /* ===== ux2: единые правки удобства ===== */
+  /* фильтры — одна прокручиваемая строка вместо 2–4 рядов; края плавно гаснут */
+  .pills, .pills.scroll{display:flex !important; flex-wrap:nowrap !important; justify-content:flex-start !important; gap:8px; overflow-x:auto !important; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; overscroll-behavior-x:contain; scroll-snap-type:none; padding-block:2px !important;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent 100%); mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent 100%); margin-inline:-16px !important; padding-inline:16px !important;}
+  .pills::-webkit-scrollbar{display:none;}
+  .pill, button.pill{flex:0 0 auto; height:40px !important; padding:0 15px !important; font-size:.88rem !important; white-space:nowrap; border-radius:8px !important;}
+
+  /* чайная: светлые страницы не сливаются — поиск и фильтры плотнее, узор на фоне тише */
+  body{background-image:linear-gradient(rgba(244,236,223,0.66), rgba(244,236,223,0.66)), url("bg-chai.jpg") !important;}
+  #search, #ingSearch, .search input{background:#FFFDF9 !important; box-shadow:inset 0 0 0 1px rgba(107,88,88,.42) !important;}
+  .pills .pill{background:rgba(107,88,88,.13); box-shadow:inset 0 0 0 1px rgba(107,88,88,.22); color:#332C2C;}
+  details.card, .item, .group{background:rgba(255,255,255,.82) !important;}
+</style>
+<style id="ux3">
+  /* iOS приближает страницу при фокусе на поле со шрифтом меньше 16px и потом сдвигает её вбок — шрифт полей 16px, горизонтальный сдвиг запрещён */
+  html,body{overflow-x:hidden; overflow-x:clip; max-width:100%;}
+  input,select,textarea{font-size:16px !important;}
+</style>
 </head>
 <body>
 <script>
@@ -1347,8 +1366,8 @@
   var FADE_IN = 480, FADE_OUT = 650, OVERSCAN = 24;
   var SKINS = {
     chai: { bg:'#F4ECDF', img:'bg-chai.jpg', tint:'rgba(244,236,223,0.37)', size:'460px auto', theme:'#F4ECDF' },
-    bar:  { bg:'#241611', img:'bg-bar.jpg',  tint:'rgba(27,18,13,0.55)',    size:'420px auto', theme:'#241611' },
-    home: { bg:'#B39B85', img:'bg-autumn.jpg', tint:'rgba(179,155,133,0)', size:'cover', theme:'#B39B85' }
+    bar:  { bg:'#3B3632', img:'bg-bar.jpg',  tint:'rgba(54,49,45,0.84)',    size:'420px auto', theme:'#3B3632' },
+    home: { bg:'#E6DACF', img:'bg-autumn.jpg', tint:'rgba(230,218,207,0)', size:'cover', theme:'#E6DACF' }
   };
   var root = document.documentElement;
   var themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -1365,7 +1384,13 @@
     st.top = st.left = st.right = st.bottom = (-OVERSCAN) + 'px';
     st.zIndex = '2147483000'; st.opacity = '0'; st.pointerEvents = 'none';
     st.backgroundColor = c.bg;
-    if(c.img){
+    if(c.img && c.size === 'cover'){
+      // домашний фон: рисуем ровно так же, как на самой странице (по размеру экрана), чтобы при переходе не было сдвига картинки
+      var im = document.createElement('div'), is = im.style;
+      is.position = 'absolute'; is.top = is.left = is.right = is.bottom = OVERSCAN + 'px';
+      is.background = 'url("' + c.img + '") center top / cover no-repeat';
+      v.appendChild(im);
+    } else if(c.img){
       st.backgroundImage = 'linear-gradient(' + c.tint + ',' + c.tint + '), url("' + c.img + '")';
       st.backgroundSize = c.size + ', ' + c.size;
       st.backgroundPosition = 'center ' + OVERSCAN + 'px, center ' + OVERSCAN + 'px';
@@ -1511,6 +1536,10 @@
 </script>
 <script>
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+<script id="ux2js">
+/* ux2: выбранный фильтр сам подъезжает в видимую часть строки */
+(function(){ document.addEventListener('click',function(e){ var p=e.target.closest&&e.target.closest('.pills .pill'); if(!p) return; setTimeout(function(){ try{ p.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); }catch(x){} },40); }); })();
 </script>
 </body>
 </html>
