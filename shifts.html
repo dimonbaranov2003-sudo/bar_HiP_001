@@ -793,6 +793,13 @@
   .sh-bi .q{flex:0 0 auto; font:600 .88rem var(--nf); font-variant-numeric:tabular-nums; white-space:nowrap;}
   .sh-bd-m{margin:0; font-size:.84rem; color:var(--muted);}
 </style>
+<style id="nx-sh5">
+  .sh-foot{display:flex; flex-direction:column; align-items:stretch; gap:10px; padding-bottom:calc(30px + env(safe-area-inset-bottom,0px));}
+  .sh-foot .sh-btn{height:48px; width:100%;}
+  .sh-foot .sh-xls:disabled{opacity:.6;}
+  .sh-xl{margin:0; text-align:left; font-size:.82rem; line-height:1.45; color:var(--muted);}
+  .sh-xl a{display:block; margin-bottom:4px; font-size:.95rem; font-weight:700; color:var(--accent); overflow-wrap:anywhere;}
+</style>
 <style id="ux3">
   /* iOS приближает страницу при фокусе на поле со шрифтом меньше 16px и потом сдвигает её вбок — шрифт полей 16px, горизонтальный сдвиг запрещён */
   html,body{overflow-x:hidden; overflow-x:clip; max-width:100%;}
@@ -835,7 +842,7 @@
 <div class="sh-st" id="shSt" hidden></div>
 </header>
 <main id="app"><div id="shGrid"></div><div class="sh-leg" id="shLeg"><span><i class="d"></i>банкет</span><span><i class="n"></i>есть заметки</span></div><div id="shList"></div>
-<div class="sh-foot" id="shFoot" hidden><button class="sh-btn adm-only" id="shSetup" type="button">Таблица: сменить адрес</button></div>
+<div class="sh-foot" id="shFoot" hidden><button class="sh-btn pri sh-xls" id="shXls" type="button">Выгрузить график в Google-таблицу</button><p class="sh-xl" id="shXl" hidden></p><button class="sh-btn adm-only" id="shSetup" type="button">Таблица: сменить адрес</button></div>
 </main>
 <div class="sh-toast" id="shToast" hidden></div>
 <footer class="sig">
@@ -1207,7 +1214,7 @@
     if(state==='nourl'){ list.hidden=false; grid.hidden=leg.hidden=true; list.appendChild(noUrlCard()); foot.hidden=true; RSIG=sigOf(); return; }
     if(VIEW==='cal'){ list.hidden=true; grid.hidden=leg.hidden=false; renderCal(r); }
     else { list.hidden=false; grid.hidden=leg.hidden=true; for(var d=1; d<=r.n; d++) list.appendChild(dayEl(ds(cur.y,cur.m,d))); }
-    foot.hidden=false;
+    foot.hidden=false; if(typeof showXl==='function') showXl();
     window.scrollTo(0,sy);
     RSIG=sigOf();
     if(FOCUS){ var f=app.querySelector('input[data-staff="'+FOCUS+'"]'); FOCUS=null; if(f) f.focus(); }
@@ -1230,6 +1237,24 @@
   function scrollToday(){ var t=(VIEW==='cal')? grid.querySelector('.sh-cell.today') : list.querySelector('.sh-day.today'); if(t) window.scrollTo(0,Math.max(0,t.getBoundingClientRect().top+window.scrollY-(VIEW==='cal'?(POP?60:120):70))); }
   $('shEdit').addEventListener('click',function(){ setEdit(!EDIT); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePop(); });
+  // ---------- выгрузка месяца в оформленную Google-таблицу ----------
+  var xlsBtn=$('shXls'), xlsInfo=$('shXl');
+  function showXl(){
+    var u=''; try{ u=localStorage.getItem('hip:shift:xls:'+mkey())||''; }catch(e){}
+    xlsInfo.textContent=''; if(!u){ xlsInfo.hidden=true; return; }
+    var a=el('a',null,'Открыть таблицу «График смен, '+MON[cur.m]+' '+cur.y+'»'); a.href=u; a.target='_blank'; a.rel='noopener';
+    xlsInfo.appendChild(a); xlsInfo.appendChild(document.createTextNode('Чтобы менеджер её открыл: в Google Таблицах нажми «Поделиться» → «Все, у кого есть ссылка». Нажмёшь кнопку ещё раз — та же таблица обновится.')); xlsInfo.hidden=false;
+  }
+  xlsBtn.addEventListener('click',function(){
+    if(!URL_){ toast('Таблица ещё не подключена'); return; }
+    var key=mkey(), old=xlsBtn.textContent; xlsBtn.disabled=true; xlsBtn.textContent='Собираю таблицу…';
+    Q.then(function(){ return HIP.sheet.post(URL_,{action:'schReport',month:key}); }).then(function(j){
+      if(!j||!j.url) throw new Error('В таблице старая версия скрипта — обнови код');
+      try{ localStorage.setItem('hip:shift:xls:'+key,j.url); }catch(e){}
+      showXl(); toast('Таблица готова');
+    }).catch(function(e){ var m=short(e); toast(/Неизвестное действие/.test(m)?'Скрипт таблицы старый — нужно обновить код (Code.gs)':'Не получилось: '+m); })
+    .then(function(){ xlsBtn.disabled=false; xlsBtn.textContent=old; });
+  });
   $('shSetup').addEventListener('click',setupDialog);
   if(window.HIP) HIP.onChange=function(){ render(); };
 
