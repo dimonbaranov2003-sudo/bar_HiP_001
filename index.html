@@ -290,14 +290,14 @@
 <div class="search-row ix-search"><input id="ixSearch" type="text" autocomplete="off" placeholder="Найти чай или коктейль…"/></div>
 <div id="ixResults" class="ix-results" hidden></div>
 <div class="cards" id="cardsBox">
-<a class="card card-tea card-hero" href="chai.html" data-final-logo-height="31" data-final-logo-top="20" data-tile-width="460">
+<a class="card card-tea card-hero" href="chai.html" data-nav="chai" data-final-logo-height="31" data-final-logo-top="20" data-tile-width="460">
 <span class="card-text-center">
 <img class="tea-logo" src="logo-chai-wide.png" alt="Чайная карта"/>
 <span class="card-date">27.07.2026</span>
 <span class="card-arrow-corner card-open">Открыть <i>→</i></span>
 </span>
 </a>
-<a class="card card-bar card-hero" href="bar.html" data-final-logo-height="27" data-final-logo-top="22" data-tile-width="420">
+<a class="card card-bar card-hero" href="bar.html" data-nav="bar" data-final-logo-height="27" data-final-logo-top="22" data-tile-width="420">
 <span class="card-text-center">
 <img class="bar-logo" src="logo-bar-wide-light.png" alt="Барная карта"/>
 <span class="card-date">05.10.2026</span>
@@ -388,6 +388,12 @@
       if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       // Запоминаем, что в карту зашли с главной и какую именно — для стрелки «назад» на карте.
       try{ sessionStorage.setItem('fromHome', '1'); sessionStorage.setItem('lastCard', cardKey(link)); }catch(err){}
+
+      // Вид перехода выбирается в самом низу страницы (?nav=push|fade|old). Прежнее долгое «раскрытие кнопки» — только в режиме old;
+      // в остальных открытием занимается быстрый наезд листа (он ниже, у ссылок с data-nav).
+      var navMode = 'push';
+      try{ navMode = localStorage.getItem('hip:nav:' + (location.pathname.split('/')[1] || '')) || 'push'; }catch(err){}
+      if(navMode !== 'old') return;
 
       var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if(reduceMotion) return; // обычный переход без анимации
@@ -806,7 +812,19 @@
   // идём. Приходя: страница стартует закрытой этим же цветом и плавно проявляется.
   var OWN = 'home';
   var KEY = 'navfade';
-  var FADE_IN = 480, FADE_OUT = 650, OVERSCAN = 24;
+  // Вид перехода: push (по умолчанию, быстрый «наезд» листа, как в приложениях), fade (быстрое затемнение),
+  // old (прежний, медленный). Переключить: добавить к адресу любой страницы ?nav=push, ?nav=fade или ?nav=old.
+  var MODE = 'push', NAVK = 'hip:nav:' + (location.pathname.split('/')[1] || '');
+  try{ var qm = /[?&]nav=(push|fade|old)\b/.exec(location.search); if(qm) localStorage.setItem(NAVK, qm[1]); MODE = localStorage.getItem(NAVK) || 'push'; }catch(e){}
+  if(MODE !== 'push' && MODE !== 'fade' && MODE !== 'old') MODE = 'push';
+  var FADE_IN = 480, FADE_OUT = (MODE === 'old') ? 650 : 220, OVERSCAN = 24;
+  if(MODE !== 'old'){
+    // быстрее проявляется и содержимое страницы (раньше 0,55 с с задержками)
+    document.documentElement.classList.add('nav-fast');
+    var fastCss = document.createElement('style');
+    fastCss.textContent = 'html.nav-fast .tagline, html.nav-fast .pills, html.nav-fast main, html.nav-fast footer, html.nav-fast .nav-row, html.nav-fast .search-row, html.nav-fast #count, html.nav-fast #scroll-area, html.nav-fast .wrap{transition-duration:.26s !important; transition-delay:0s !important;}';
+    document.head.appendChild(fastCss);
+  }
   var SKINS = {
     chai: { bg:'#F4ECDF', img:'bg-chai.jpg', tint:'rgba(244,236,223,0.37)', size:'460px auto', theme:'#F4ECDF' },
     bar:  { bg:'#3B3632', img:'bg-bar.jpg',  tint:'rgba(54,49,45,0.84)',    size:'420px auto', theme:'#3B3632' },
@@ -854,17 +872,24 @@
   // ----- Горизонтальное смещение (как открытие чата в Telegram) -----
   // Поверх страницы въезжает «лист» с цветом и узором целевой страницы, а сама страница
   // чуть уезжает в противоположную сторону и темнеет. dir: 1 — лист едет справа, -1 — слева.
-  var SLIDE_MS = 520;
+  var SLIDE_MS = MODE === 'old' ? 520 : (MODE === 'fade' ? 200 : 300), EASE = MODE === 'old' ? 'cubic-bezier(.32,.08,.24,1)' : 'cubic-bezier(.32,.72,0,1)';
   function slideOut(to, dir, done){
-    var v = makeVeil(to), st = v.style;
+    var v = makeVeil(to), st = v.style, b = document.body;
     v.classList.add('nav-sheet');
-    st.opacity = '1'; st.pointerEvents = 'auto';
+    st.pointerEvents = 'auto';
+    if(MODE === 'fade'){
+      st.opacity = '0'; void v.offsetHeight;
+      st.transition = 'opacity ' + SLIDE_MS + 'ms ease';
+      requestAnimationFrame(function(){ st.opacity = '1'; });
+      setTimeout(done, SLIDE_MS + 30);
+      return;
+    }
+    st.opacity = '1';
     st.transform = 'translateX(' + (dir * 100) + '%)';
     st.boxShadow = (dir > 0 ? '-14px' : '14px') + ' 0 36px rgba(0,0,0,.18)';
-    var b = document.body;
-    b.style.transition = 'transform ' + SLIDE_MS + 'ms cubic-bezier(.32,.08,.24,1), filter ' + SLIDE_MS + 'ms ease';
+    b.style.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE + ', filter ' + SLIDE_MS + 'ms ease';
     void v.offsetHeight;
-    st.transition = 'transform ' + SLIDE_MS + 'ms cubic-bezier(.32,.08,.24,1)';
+    st.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE;
     requestAnimationFrame(function(){
       st.transform = 'translateX(0)';
       b.style.transform = 'translateX(' + (-dir * 20) + '%)'; b.style.filter = 'brightness(.86)';
@@ -895,7 +920,7 @@
         setTimeout(function(){ dropVeil(inVeil); }, FADE_OUT + 80);
       };
       window.addEventListener('load', function(){
-        requestAnimationFrame(function(){ requestAnimationFrame(function(){ setTimeout(reveal, 140); }); });
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ setTimeout(reveal, MODE === 'old' ? 140 : 30); }); });
       });
       setTimeout(reveal, 3500); // страховка, если load задержался
     }
