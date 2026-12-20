@@ -717,6 +717,9 @@ h1.brand-title{font:800 20px/30px 'Manrope',var(--nf)!important;text-transform:u
 /* тёмные «зашитые» поверхности → переменные темы */
 .sh-pop,.sh-pop-n{background:var(--surface)!important}
 .sh-pop{box-shadow:0 14px 34px -10px rgba(40,25,10,.35)}
+.sp,.bq{background-image:none!important;background-color:var(--bg)!important}
+.sp{--row:rgba(60,45,30,.035)!important;--row-line:rgba(60,45,30,.10)!important;--field:rgba(60,45,30,.06)!important}
+@media (prefers-color-scheme:dark){.sp{--row:rgba(255,240,220,.04)!important;--row-line:rgba(255,240,220,.10)!important;--field:rgba(244,236,223,.07)!important}}
 .sp-top{background:color-mix(in srgb, var(--bg) 92%, transparent)!important}
 .sp-dock{background:linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 45%)!important}
 /* цвета статусов: в светлой теме темнее, чтобы читались */
@@ -725,6 +728,9 @@ h1.brand-title{font:800 20px/30px 'Manrope',var(--nf)!important;text-transform:u
   .sh-nh button.ask,.cl-tag,.cl-reset.ask,.kt-msg.err,.kt-pl.bad span,.kt-pl.bad b,.warn,.bq-btn.dng{color:#B3452F!important}
   .kt-li .t em,.kt-pl span small,.kt-pl.warn b,.iv-df,.tk-pm.off{color:#8A6212!important}
 }
+
+/* сегодняшний день-выходной: цифра на акцентном кружке не красная, а цвета страницы (иначе в светлой теме не видна) */
+html body .sh-cell.today .sh-cd,html body .sh-cell.today.we .sh-cd{color:var(--bg)!important}
 
 .badge:not(.season){color:color-mix(in srgb, var(--ink) 88%, var(--dot, var(--ink)))!important}
 @media (prefers-color-scheme:light){.badge:not(.season){background:color-mix(in srgb, var(--dot, #999) 16%, transparent)!important}}
