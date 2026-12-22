@@ -874,7 +874,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 </nav>
 </header>
 <main id="app">
-<div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><button class="tool-btn adm-only" id="blLoad" type="button">Загрузить новый бланк</button><input type="file" id="blFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
+<div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><button class="tool-btn adm-only" id="blLoad" type="button">Загрузить новый бланк</button><input type="file" id="blFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
 <p class="sv-status" id="svStatus"></p>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
@@ -1375,6 +1375,36 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var del=ALL.filter(function(it){ return !now[ncode(it.c)]; });
     return {blank:blank,keep:keep,add:add,del:del};
   }
+  // Бланк из iiko бывает старым .xls: переводим в .xlsx прямо в телефоне (строки и колонки остаются на тех же местах,
+  // чтобы выгрузка инвенты писала в нужные ячейки), оформление повторяет бланк iiko
+  async function xlsToXlsx(buf){
+    await loadXl(); await loadLib();
+    var src=XLSX.read(buf,{type:'array',cellStyles:true}), out=new ExcelJS.Workbook();
+    var thin={style:'thin'}, box={top:thin,left:thin,bottom:thin,right:thin};
+    src.SheetNames.forEach(function(name){
+      var ws=src.Sheets[name]; if(!ws||!ws['!ref']) return;
+      var end=XLSX.utils.decode_range(ws['!ref']).e;
+      var rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:true,range:{s:{r:0,c:0},e:end}});
+      var t=out.addWorksheet(name,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.4,right:0.2,top:0.3,bottom:0.3,header:0,footer:0}}});
+      var W=[14.15,1.02,11.19,12.09,23.29,7.07,16.21,11.19], cols=ws['!cols']||[];
+      W.forEach(function(w,i){ var c=cols[i]; t.getColumn(i+1).width=(c&&(c.width||(c.wch&&c.wch+0.85)))||w; });
+      var heads=0;
+      rows.forEach(function(r,i){
+        var head=cellS(r[0])==='Товар'||cellS(r[2])==='Код', item=!head&&!!cellS(r[2])&&!!cellS(r[4]), title=/^Бланк инвентаризации/i.test(cellS(r[0]));
+        var row=t.getRow(i+1), hi=(ws['!rows']||[])[i]; if(hi&&hi.hpt) row.height=hi.hpt;
+        for(var c=0;c<8;c++){
+          var v=r[c], cell=row.getCell(c+1); if(v!==''&&v!==undefined&&v!==null) cell.value=v;
+          cell.font=title?{name:'Arial',size:12,bold:true}:{name:'Arial',size:8};
+          if(title) cell.alignment={horizontal:'center'};
+          if(head||item){ cell.border=box; cell.alignment={horizontal:(head||c===2||c===5)?'center':'left',vertical:(head||c===0)?'middle':'top',wrapText:true}; }
+        }
+        if(cellS(r[0])==='Товар'){ if(heads&&i>0) t.getRow(i).addPageBreak(); heads++; }
+      });
+      (ws['!merges']||[]).forEach(function(m){ if(m.e.c>7) return; try{ t.mergeCells(m.s.r+1,m.s.c+1,m.e.r+1,m.e.c+1); }catch(e){} });
+    });
+    return new Uint8Array(await out.xlsx.writeBuffer()).slice().buffer;
+  }
+  function isZip(buf){ var a=new Uint8Array(buf,0,Math.min(2,buf.byteLength)); return a[0]===0x50&&a[1]===0x4B; }
   var blFile=$('blFile');
   $('blLoad').addEventListener('click',function(){
     if(!window.HIP){ return; }
@@ -1386,10 +1416,10 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     openM('<h3>Читаю бланк…</h3><p></p>'); sheet.querySelector('p').textContent=f.name;
     function fail(e){
       openM('<h3>Не получилось прочитать</h3><p></p><button class="main" id="m-x">Закрыть</button>');
-      sheet.querySelector('p').textContent=(e&&e.message&&e.message!=='nohdr'&&!/Failed|is not|undefined/.test(e.message))?e.message:'Это не похоже на «Бланк инвентаризации» из iiko (нужен файл .xlsx с колонками «Код» и «Наименование»).';
+      sheet.querySelector('p').textContent=(e&&e.message==='lib')?'Не получилось загрузить модуль чтения .xls. Проверь интернет и попробуй ещё раз.':(e&&e.message&&e.message!=='nohdr'&&!/Failed|is not|undefined/.test(e.message))?e.message:'Это не похоже на «Бланк инвентаризации» из iiko (нужен файл .xls или .xlsx с колонками «Код» и «Наименование»).';
       $('m-x').onclick=closeM;
     }
-    f.arrayBuffer().then(function(buf){
+    f.arrayBuffer().then(function(raw){ return isZip(raw)?raw:xlsToXlsx(raw); }).then(function(buf){
       return readXlsxSheets(buf).then(function(sh){ return {buf:buf,pr:parseBlank(sh)}; });
     }).then(function(x){
       var pl=planBlank(x.pr), pr=x.pr;
