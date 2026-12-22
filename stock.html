@@ -823,6 +823,7 @@
   .iv-cm .sp-in{height:40px; font-size:.95rem; font-weight:500;}
   .dx-bar{display:flex; gap:6px; margin:0 0 10px; flex-wrap:wrap;}
   .dx-bar .dx-ref{margin-left:auto;}
+  .iv-warn{color:var(--accent); font-weight:600;}
   .iv-sys{color:var(--ok,#5aa469); font-weight:600;}
   .dx-st{font:500 .8rem var(--nf); color:var(--muted); margin:0 0 10px; min-height:1.1em;}
   .an-bar{display:none; margin:0 0 10px; padding:10px 12px; border:1px solid var(--row-line); border-radius:6px; background:var(--field);}
@@ -1622,8 +1623,9 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function ivStart(parsed){
     ivLayerPush();
     ivBuildOpts(); ivBuildNM();
-    var dupe=((st&&st.supplies)||[]).some(function(x){ return x.doc===parsed.id; })||draft.some(function(x){ return x.doc===parsed.id; });
-    var sameNum=!dupe&&(((st&&st.supplies)||[]).some(function(x){ return x.doc&&String(x.doc).split('#')[0]===parsed.num; }));
+    var ids=parsed.twinIds||[parsed.id], has=function(x){ return ids.indexOf(x.doc)>-1; };
+    var dupe=((st&&st.supplies)||[]).some(has)||draft.some(has);
+    var sameNum=!dupe&&(((st&&st.supplies)||[]).some(function(x){ return x.doc&&dxNumKey(x.doc)===dxNumKey(parsed.num); }));
     IV={meta:parsed,dupe:dupe,sameNum:sameNum,rows:ivMkRows(parsed)};
     if(parsed.dx){ IV.fromList=true; IV.rows=IV.rows.map(function(r,i){ return {r:r,i:i}; }).sort(function(a,b){ return (a.r.auto?1:0)-(b.r.auto?1:0)||a.i-b.i; }).map(function(x){ return x.r; }); }
     $('sp').classList.add('iv-on'); ivRender(); SPSC.scrollTop=0;
@@ -1763,7 +1765,43 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   // по сохранённому коду (алкокод или код поставщика), а не «по названию»; количество и пересчёт в литры понятны.
   function asCfg(){ var c=(st&&st.autoSup)||{}; return {on:!!c.on&&/^\d{4}-\d\d-\d\d$/.test(c.from||''),from:c.from||''}; }
   function asAlco(r){ return /^\d{19}$/.test(r.ut||'')||/\b\d{19}\b/.test(r.name||'')||/\d\s*%/.test(r.name||'')||/вино|пиво|водк|виски|коньяк|ликёр|ликер|настойк|джин|\bром\b|текил|шампан|игрист|сидр|бренди|самбук|граппа|вермут|чача/i.test(r.name||''); }
-  function dxPlan(inv,list){
+
+  // ---------- копии накладной: одна поставка приходит дважды (обычная/ЕГАИС и ЮЗЭДО) ----------
+  // Копии: тот же поставщик (ИНН), тот же номер без учёта нулей, регистра, буквенной приставки и «/1», даты рядом,
+  // одинаковые сумма и количества. В остатки идёт только одна. Номер тот же, а цифры разные: решает человек.
+  function dxNumKey(n){ return String(n||'').split('#')[0].toLowerCase().split(/[^0-9a-zа-яё]+/).filter(Boolean).map(function(s){ return s.replace(/^0+(?=.)/,''); }).join('-'); }
+  function dxCore(n){ var a=dxNumKey(n).split('-'), d=a.filter(function(s){ return /\d/.test(s); }); return (d.length?d:a).join('-'); }
+  function dxInn(s){ var m=/\((\d{10,12})\b/.exec(s||''); return m?m[1]:String(s||'').toLowerCase().replace(/[^a-zа-яё0-9]/g,''); }
+  function dxDay(d){ var m=/^(\d\d)\.(\d\d)\.(\d{4})/.exec(d||''), i=m?[m[3],m[2],m[1]]:(/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'')||[]).slice(1); return i.length?Date.UTC(+i[0],i[1]-1,+i[2])/864e5:0; }
+  function dxSuffix(a,b){ return a.indexOf(b+'-')===0&&/^\d{1,2}$/.test(a.slice(b.length+1)); }
+  function dxGroups(list){
+    var a=(list||[]).filter(function(x){ return x&&x.items&&x.items.length&&/принято/i.test(x.status||''); }).map(function(x){
+      var sum=0, q=[]; x.items.forEach(function(i){ sum+=+i.sum||0; q.push(Math.round((+i.qty||0)*1000)/1000); });
+      return {x:x,inn:dxInn(x.supplier),core:dxCore(x.invoiceNumber||x.id),day:dxDay(x.date),sum:sum,q:q.sort(function(m,n){ return m-n; }).join('|'),g:null,warn:[]};
+    });
+    a.forEach(function(r){ r.g=[r]; });
+    for(var i=0;i<a.length;i++) for(var j=i+1;j<a.length;j++){
+      var x=a[i], y=a[j];
+      if(x.inn!==y.inn||Math.abs(x.day-y.day)>3||!(x.core===y.core||dxSuffix(x.core,y.core)||dxSuffix(y.core,x.core))) continue;
+      var eq=x.q===y.q&&((x.sum>0||y.sum>0)?Math.abs(x.sum-y.sum)<=1:x.core===y.core);
+      if(!eq){ x.warn.push(y.x); y.warn.push(x.x); }
+      else if(x.g!==y.g){ var from=y.g; from.forEach(function(r){ x.g.push(r); r.g=x.g; }); }
+    }
+    var of=new Map();
+    a.forEach(function(r){ var m=r.g.map(function(t){ return t.x; }), warn=[]; r.g.forEach(function(t){ t.warn.forEach(function(w){ if(m.indexOf(w)<0&&warn.indexOf(w)<0) warn.push(w); }); });
+      of.set(r.x,{m:m,warn:warn,ids:m.map(function(v){ return dxInv(v).id; })}); });
+    return of;
+  }
+  // убрать из остатков лишнюю копию: rows с этими doc
+  function dxDropDocs(ids){ return HIP.update(function(s){ s.supplies=(s.supplies||[]).filter(function(y){ return ids.indexOf(y.doc)<0; }); return s; }).then(function(res){ st=res; render(); try{ renderLog(); }catch(e){} }); }
+  function dxDblAsk(keep,drop,list){
+    var d=HIP.dialog('<h3>Убрать вторую копию?</h3><p id="db-t"></p><p class="err" id="db-e"></p><button class="main" id="db-y">Убрать лишнюю</button><button id="db-x">Отмена</button>');
+    var E=d.el; rootEl.appendChild(d.el.parentNode);
+    E.querySelector('#db-t').textContent='Эта поставка внесена дважды. Останется № '+keep.split('#')[0]+', а приход по № '+drop.map(function(x){ return x.split('#')[0]; }).join(', ')+' уберётся из остатков.';
+    E.querySelector('#db-x').onclick=d.close;
+    E.querySelector('#db-y').onclick=function(){ var b=this; b.disabled=true; dxDropDocs(drop).then(function(){ d.close(); dxStTxt='Лишняя копия убрана из остатков.'; dxRender(list); }).catch(function(e){ b.disabled=false; E.querySelector('#db-e').textContent=(e&&e.message)||'Не получилось сохранить.'; }); };
+  }
+  function dxPlan(inv,G){
     var cfg=asCfg(); if(!cfg.on) return null;
     if(!inv||!inv.items||!inv.items.length) return null;
     if(!/принято/i.test(inv.status||'')||/расхожд|частич|отказ/i.test(inv.status||'')) return null;
@@ -1771,13 +1809,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var dm=/^(\d\d)\.(\d\d)\.(\d{4})/.exec(p.date||''), iso=dm?(dm[3]+'-'+dm[2]+'-'+dm[1]):(/^\d{4}-\d\d-\d\d/.test(p.date||'')?p.date.slice(0,10):'');
     if(!iso||iso<cfg.from) return null;
     if(st.baseline&&st.baseline.date&&iso<=st.baseline.date) return null;
-    // «123» и «123/1» от одного поставщика в один день — вероятно, одна и та же поставка (дубль или корректировка): решает человек
-    var base=/^(.*)\/\d{1,2}$/.exec(p.num), sk=String(inv.supplier||'').replace(/\s*\(.*$/,'').toLowerCase().replace(/[^a-zа-я0-9]/g,'');
-    if((list||[]).some(function(o){ if(o===inv||!o) return false; var on=String(o.invoiceNumber||''), os=String(o.supplier||'').replace(/\s*\(.*$/,'').toLowerCase().replace(/[^a-zа-я0-9]/g,'');
-      return os===sk&&(base?on===base[1]:on.indexOf(p.num+'/')===0&&/^\d{1,2}$/.test(on.slice(p.num.length+1))); })) return null;
-    var sup=(st&&st.supplies)||[];
-    if(sup.some(function(x){ return x.doc&&(x.doc===p.id||String(x.doc).split('#')[0]===p.num); })) return null;
-    if(draft.some(function(x){ return x.doc===p.id; })) return null;
+    var grp=G.get(inv); if(!grp||grp.warn.length) return null;                                   // похожая с другими цифрами — руками
+    if(grp.m.some(function(x){ return /расхожд|частич|отказ/i.test(x.status||''); })) return null;
+    var keys=grp.m.map(function(x){ return dxNumKey(x.invoiceNumber||x.id); }), sup=(st&&st.supplies)||[];
+    var used=function(x){ return x.doc&&(grp.ids.indexOf(x.doc)>-1||keys.indexOf(dxNumKey(x.doc))>-1); };
+    if(sup.some(used)||draft.some(used)) return null;                                             // эта поставка (любая копия) уже внесена
     var rows=ivMkRows(p), add=[];
     for(var i=0;i<rows.length;i++){
       var r=rows[i];
@@ -1791,7 +1827,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       if(asAlco(r)) return null;                       // алкоголь без сопоставления — не пропускаем молча
     }
     if(!add.length) return null;
-    return {p:p,add:add};
+    return {p:p,add:add,grp:grp,used:used};
   }
   var asBusy=null;
   function dxAutoRun(list){
@@ -1799,13 +1835,14 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     if(!HIP.isAdmin()||!st||!st.baseline||!asCfg().on||!Array.isArray(list)) return Promise.resolve(0);
     return (asBusy=SEEDP.then(function(){
       ivBuildOpts(); ivBuildNM();
-      var plans=[]; list.forEach(function(inv){ var pl=dxPlan(inv,list); if(pl) plans.push(pl); });
+      var G=dxGroups(list), plans=[], taken=[];
+      list.forEach(function(inv){ var g=G.get(inv); if(!g||taken.indexOf(inv)>-1) return; var pl=dxPlan(inv,G); if(pl){ plans.push(pl); g.m.forEach(function(x){ taken.push(x); }); } });   // из копий берём одну
       if(!plans.length) return 0;
       var done=0;
       return HIP.update(function(s){
         var now=new Date().toISOString(); done=0; s.supplies=s.supplies||[];
         plans.forEach(function(pl,i){
-          if(s.supplies.some(function(x){ return x.doc&&(x.doc===pl.p.id||String(x.doc).split('#')[0]===pl.p.num); })) return;
+          if(s.supplies.some(pl.used)) return;
           pl.add.forEach(function(x,j){ var r={id:'s'+Date.now().toString(36)+'a'+i+'_'+j,t:now,k:x.key,n:x.name,q:x.q,doc:x.doc,dn:x.dn,fq:x.fq,auto:1}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.cm) r.cm=x.cm; s.supplies.push(r); });
           done++;
         });
@@ -1886,8 +1923,23 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       var sys=supplies.some(function(x){ return x.doc===p.id&&x.auto; });
       var dupe=supplies.some(function(x){ return x.doc===p.id; })||draft.some(function(x){ return x.doc===p.id; });
       var same=!dupe&&supplies.some(function(x){ return x.doc&&String(x.doc).split('#')[0]===p.num; });
-      ok.push({p:p,sure:sure,maybe:maybe,dupe:dupe,same:same,sys:sys,ours:sure+maybe});
+      ok.push({inv:inv,p:p,sure:sure,maybe:maybe,dupe:dupe,same:same,sys:sys,ours:sure+maybe});
     });
+    var G=dxGroups(list), done=[], one=[];
+    ok.forEach(function(x){
+      if(done.indexOf(x.inv)>-1) return;
+      var g=G.get(x.inv)||{m:[x.inv],warn:[],ids:[x.p.id]}, all=ok.filter(function(y){ return g.m.indexOf(y.inv)>-1; });
+      all.sort(function(a,b){ return (b.dupe?1:0)-(a.dupe?1:0)||b.sure-a.sure||b.ours-a.ours; });
+      var main=all[0]; all.forEach(function(y){ done.push(y.inv); });
+      main.copies=all.map(function(y){ return y.p.num; });
+      main.p.twinIds=g.ids;
+      main.entered=g.ids.filter(function(id,i,arr){ return arr.indexOf(id)===i&&supplies.some(function(s){ return s.doc===id; }); });
+      main.sys=main.entered.length>0&&supplies.some(function(s){ return main.entered.indexOf(s.doc)>-1&&s.auto; });
+      if(!main.dupe) main.same=supplies.some(function(s){ return s.doc&&g.m.some(function(v){ return dxNumKey(s.doc)===dxNumKey(v.invoiceNumber||v.id); }); });
+      main.warn=g.warn.map(function(v){ return String(v.invoiceNumber||v.id); });
+      one.push(main);
+    });
+    ok=one;
     ivBox.appendChild(el('p','sp-h','Накладные из DocsInBox'));
     var bar=el('div','dx-bar'), b1=el('button','sp-chip'+(dxAll?'':' on'),'Только наши'), b2=el('button','sp-chip'+(dxAll?' on':''),'Все'); b1.type=b2.type='button';
     b1.addEventListener('click',function(){ dxAll=false; lss('hip:dxAll','0'); dxRender(list); }); b2.addEventListener('click',function(){ dxAll=true; lss('hip:dxAll','1'); dxRender(list); });
@@ -1904,6 +1956,15 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       if(x.sys) c.appendChild(el('div','iv-s iv-nm iv-sys','✓ Обработано системой'));
       else if(x.dupe) c.appendChild(el('div','iv-s iv-nm',supplies.some(function(y){ return y.doc===x.p.id; })?'Уже внесена в остатки':'Уже в черновике поставки'));
       else if(x.same) c.appendChild(el('div','iv-s iv-nm','Накладная с таким номером уже вносилась — проверь, что не задваиваешь'));
+      if(x.copies.length>1){ var cn=x.copies.filter(function(v,i,a){ return a.indexOf(v)===i; }); c.appendChild(el('div','iv-s iv-nm','Копий накладной: '+x.copies.length+(cn.length>1?' (№ '+cn.join(' и № ')+')':'')+'. В остатки идёт одна.')); }
+      if(x.warn.length&&!x.dupe) c.appendChild(el('div','iv-s iv-nm iv-warn','Есть похожая № '+x.warn.join(', № ')+' с другими цифрами. Сверь и внеси только нужную.'));
+      if(x.entered.length>1){
+        c.appendChild(el('div','iv-s iv-nm iv-warn','Внесена дважды: в остатках обе копии.'));
+        var fix=el('button','sp-chip on','Убрать вторую'); fix.type='button';
+        fix.addEventListener('click',function(e){ e.stopPropagation(); var man=x.entered.filter(function(id){ return supplies.some(function(s){ return s.doc===id&&!s.auto; }); }), keep=man[0]||x.entered[0]; dxDblAsk(keep,x.entered.filter(function(id){ return id!==keep; }),list); });
+        fix.addEventListener('keydown',function(e){ e.stopPropagation(); });
+        c.appendChild(fix); c.className=c.className.replace('s-skip','s-ok');
+      }
       function go(){ ivStart(x.p); }
       c.addEventListener('click',go); c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
       ivBox.appendChild(c);
