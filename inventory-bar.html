@@ -874,6 +874,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 </nav>
 </header>
 <main id="app">
+<div id="syncBar" class="sync-bar"></div>
 <div id="tools"><button class="tool-btn" id="rcOpen" type="button">Пересчёт</button><button class="tool-btn" id="svLoad" type="button">Загрузить сверку</button><button class="tool-btn adm-only" id="blLoad" type="button">Загрузить новый бланк</button><input type="file" id="blFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/><input type="file" id="svFile" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden/></div>
 <p class="sv-status" id="svStatus"></p>
 <div id="list"></div>
@@ -919,7 +920,9 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   var KEY='invbar:v1', HKEY='invbar:hist', MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', TPL='bar-blank-template.xlsx';
   var CATCOL={strong:'#D6A56D',wine:'#B5495B',beer:'#E0A458',soft:'#8FB7D4',bar:'#B889B8',food:'#7FB08A',pf:'#C27C4A'};
   var S={v:{},split:{},src:{},cm:{},ts:0};
-  try{ var raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+  var RO=!!(window.HIP&&!HIP.isAdmin()), SYNC=null;   // без ключа — только просмотр общей инвенты
+  function rid(){ return Math.random().toString(36).slice(2,8); }
+  try{ var raw=localStorage.getItem(KEY); if(raw&&!RO) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
   if(!S.src) S.src={};
   if(!S.cm) S.cm={};
   function hist(){ try{ return JSON.parse(localStorage.getItem(HKEY)||'[]'); }catch(e){ return []; } }
@@ -928,7 +931,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     try{ var h=hist(); h.push({ts:Date.now(),date:DATE,v:S.v,split:S.split}); localStorage.setItem(HKEY,JSON.stringify(h.slice(-6))); }catch(e){}
   }
   if(S.ts&&Date.now()-S.ts>14*86400000){ snapshot(); S={v:{},split:{},src:{},cm:{},ts:0}; } // новая инвента: старое уходит в архив
-  function save(){ S.ts=Date.now(); try{ localStorage.setItem(KEY,JSON.stringify({v:S.v,split:S.split,src:S.src,cm:S.cm,ts:S.ts})); }catch(e){} }
+  function save(){ if(RO) return; S.ts=Date.now(); if(SYNC) SYNC.diff(); try{ localStorage.setItem(KEY,JSON.stringify({v:S.v,split:S.split,src:S.src,cm:S.cm,ts:S.ts,sy:S.sy})); }catch(e){} }
   function $(id){ return document.getElementById(id); }
   function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
   function norm(s){ return (s||'').toLowerCase().replace(/ё/g,'е'); }
@@ -1069,7 +1072,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     act.appendChild(add); act.appendChild(un); row.appendChild(act);
     draw(); upd(); return row;
   }
-  function build(it){ return S.split[it.c]?groupRow(it):plainRow(it); }
+  function build(it){ var r=S.split[it.c]?groupRow(it):plainRow(it); if(RO) Array.prototype.forEach.call(r.querySelectorAll('input'),function(i){ i.readOnly=true; i.tabIndex=-1; }); if(SYNC) SYNC.decorate(r,it); return r; }
   function rebuild(it){ var o=rowOf[it.c], n=build(it); o.parentNode.replaceChild(n,o); rowOf[it.c]=n; apply(); }
 
   // ---------- список по группам ----------
@@ -1170,14 +1173,20 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       openM('<h3>Не получилось собрать файл</h3><p>Нужен интернет для сборки. Список можно скопировать и внести вручную.</p><button class="main" id="m-copy">Скопировать список</button><button id="m-retry">Попробовать ещё раз</button><button id="m-x">Закрыть</button>');
       $('m-copy').onclick=function(){ copyText(tsv(),this); }; $('m-retry').onclick=go; $('m-x').onclick=closeM; });
   }
-  $('send').addEventListener('click',function(){
+  function synced(fn){
+    if(!SYNC){ fn(); return; }
+    openM('<h3>Сверяюсь с общей инвентой…</h3><p>Секунду.</p>');
+    var done=false; function go2(){ if(done) return; done=true; closeM(); fn(); }
+    SYNC.now().then(go2,go2); setTimeout(go2,7000);
+  }
+  $('send').addEventListener('click',function(){ synced(function(){
     var miss=ALL.filter(function(i){ return i.req&&!has(i); });
     if(!miss.length){ go(); return; }
     openM('<h3>Не все позиции заполнены</h3><p></p><button class="main" id="m-show">К первой пустой</button><button id="m-go">Всё равно собрать</button><button id="m-x">Отмена</button>');
     sheet.querySelector('p').textContent='Пустых позиций: '+miss.length+'. В файле они останутся пустыми.';
     $('m-show').onclick=function(){ closeM(); setCat('all'); $('q').value=''; apply(); var r=rowOf[miss[0].c]; try{ r.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ r.scrollIntoView(); } };
     $('m-go').onclick=go; $('m-x').onclick=closeM;
-  });
+  }); });
   function baseline(){
     var items={}, o=0;
     ALL.forEach(function(it){
@@ -1187,11 +1196,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     });
     return {date:DATE.split('.').reverse().join('-'), at:new Date().toISOString(), items:items};
   }
-  $('sendStock').addEventListener('click',function(){
+  $('sendStock').addEventListener('click',function(){ synced(function(){
     if(!window.HIP){ openM('<h3>Нет модуля</h3><p>Файл core.js не найден рядом со страницами.</p><button class="main" id="m-x">Закрыть</button>'); $('m-x').onclick=closeM; return; }
-    if(!HIP.isAdmin()){ HIP.adminDialog(function(){ $('sendStock').click(); }); return; }
+    if(!HIP.isAdmin()){ HIP.adminDialog(function(){ location.reload(); }); return; }
     var n=0, nsv=0, navg=0; ALL.forEach(function(it){ var c=chosen(it); if(c.v===null) return; n++; if(c.m==='sv') nsv++; if(c.m==='avg') navg++; });
-    confirmM('Отправить в общие остатки?','Позиций с количеством: '+n+(nsv||navg?' (по сверке: '+nsv+', среднее: '+navg+')':'')+'. Текущие общие остатки будут заменены остатками этой инвенты ('+DATE+'). Старые сохранятся в истории.','Отправить',function(){
+    confirmM('Отправить в общие остатки?','Позиций с количеством: '+n+(nsv||navg?' (по сверке: '+nsv+', среднее: '+navg+')':'')+'. Текущие общие остатки будут заменены остатками этой инвенты ('+DATE+'). Старые сохранятся в истории.'+(SYNC&&SYNC.conflicts()?' Внимание: есть позиции, где вы оба внесли разное ('+SYNC.conflicts()+'), сначала проверь их.':''),'Отправить',function(){
       openM('<h3>Отправляю…</h3><p>Сохраняю остатки в общие данные.</p>');
       HIP.update(function(st){
         if(st.baseline) st.history=(st.history||[]).concat([{baseline:st.baseline,supplies:st.supplies||[],deductions:st.deductions||[],corrections:st.corrections||[]}]).slice(-3);
@@ -1202,7 +1211,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
         openM('<h3>Не получилось</h3><p></p><button class="main" id="m-x">Закрыть</button>'); sheet.querySelector('p').textContent=(e&&e.message)||'Ошибка сохранения.'; $('m-x').onclick=closeM;
       });
     });
-  });
+  }); });
   // ---------- загрузка сверки (xls/xlsx из iiko «Сличительная ведомость») ----------
   var XLURL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', xlP=null;
   function loadXl(){ if(window.XLSX) return Promise.resolve(); if(xlP) return xlP;
@@ -1240,7 +1249,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     s.appendChild(document.createTextNode('Сверка'+(SV.no?' №'+SV.no:'')+(SV.date?' от '+SV.date:'')+' · позиций: '+SV.n));
     var b=el('button','','убрать'); b.type='button';
     b.addEventListener('click',function(){ confirmM('Убрать сверку?','Выбор «факт / сверка / среднее» по позициям тоже сбросится. Введённые тобой значения останутся.','Убрать',function(){ SV=null; S.src={}; save(); try{ localStorage.removeItem(SVKEY); }catch(e){} svRebuild(); }); });
-    s.appendChild(b);
+    if(!RO) s.appendChild(b);
   }
   function svRebuild(){ ALL.forEach(rebuild); refresh(); svStatus(); if(!rcView.hidden) rcDraw(); }
   var svFile=$('svFile');
@@ -1257,7 +1266,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     Promise.all([loadXl(),f.arrayBuffer()]).then(function(r){
       var res=parseSverka(r[1]); SV=res;
       try{ localStorage.setItem(SVKEY,JSON.stringify(SV)); }catch(e){}
-      svRebuild();
+      svRebuild(); save();
       var inB={}; ALL.forEach(function(it){ inB[ncode(it.c)]=1; });
       var miss=Object.keys(res.items).filter(function(k){ return !inB[k]; }).map(function(k){ return res.items[k].n+' ('+res.items[k].code+')'; });
       openM('<h3>Сверка загружена</h3><p></p><button class="main" id="m-x">Готово</button>');
@@ -1549,8 +1558,319 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   rcDraw();
 
   $('clearAll').addEventListener('click',function(){
-    confirmM('Очистить всё?','Все введённые остатки и разбивки будут удалены.','Очистить',function(){ snapshot(); try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); });
+    if(!SYNC){ confirmM('Очистить всё?','Все введённые остатки и разбивки будут удалены.','Очистить',function(){ snapshot(); try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); }); return; }
+    confirmM('Очистить у всех?','Общая инвента очистится на всех телефонах: все введённые остатки и разбивки. Делай это перед новым пересчётом.','Очистить',function(){
+      openM('<h3>Очищаю…</h3><p></p>');
+      SYNC.clear().then(closeM,function(e){ openM('<h3>Не получилось очистить</h3><p></p><button class="main" id="m-x">Закрыть</button>'); sheet.querySelector('p').textContent=(e&&e.message)||'Нет связи.'; $('m-x').onclick=closeM; });
+    });
   });
+
+  // ---------- общая инвента: одна на все телефоны ----------
+  // Данные лежат в репозитории, в отдельной ветке «inventa» (сайт из неё не собирается). Видят все, вносит тот, у кого есть ключ.
+  // Каждое поле передаётся отдельно, поэтому двое могут заполнять разные позиции одновременно и не затирают друг друга.
+  if(window.HIP) (function(){
+    var BR='inventa', FP='data/inventa-bar.json', REPO=HIP.cfg.owner+'/'+HIP.cfg.repo, TK='hip:token:'+HIP.cfg.repo;
+    var EDIT=!RO, bar=$('syncBar'), srv={}, etag='', busy=null, pushT=0, pollT=0, lastPush=0, CF={}, err='', ready=false, empty=false, gen=0, later={};
+    var DEV=''; try{ DEV=localStorage.getItem('hip:dev')||''; if(!DEV){ DEV=rid(); localStorage.setItem('hip:dev',DEV); } }catch(e){ DEV=rid(); }
+    var sy=S.sy&&S.sy.seen?S.sy:null;
+    if(sy){ var q=sy.I||{}; Object.keys(sy.P||{}).forEach(function(k){ q[k]={x:sy.P[k].x,b:q[k]?q[k].b:sy.P[k].b,t:sy.P[k].t}; }); sy.P=q; sy.I={}; S.sy=sy; }
+    if(!EDIT){ sy={ep:0,seq:0,seen:{},P:{},I:{}}; }
+
+    function same(a,b){ return JSON.stringify(a===undefined?null:a)===JSON.stringify(b===undefined?null:b); }
+    function fresh(d){ return {ep:d?d.ep:0,seq:0,seen:{},P:{},I:{}}; }
+    function n(o){ return Object.keys(o||{}).length; }
+    function flat(){
+      var o={};
+      Object.keys(S.v).forEach(function(c){ if(String(S.v[c]).trim()!=='') o['v|'+c]=S.v[c]; });
+      Object.keys(S.split).forEach(function(c){ o['sp|'+c]=1; S.split[c].forEach(function(r){ if(!r.id) r.id=rid(); if(String(r.n||'').trim()||String(r.v||'').trim()) o['r|'+c+'|'+r.id]={n:r.n||'',v:r.v||''}; }); });
+      Object.keys(S.src).forEach(function(c){ if(S.src[c]&&S.src[c]!=='fact') o['src|'+c]=S.src[c]; });
+      Object.keys(S.cm).forEach(function(c){ if(String(S.cm[c]||'').trim()) o['cm|'+c]=S.cm[c]; });
+      if(SV) o.sv=SV;
+      return o;
+    }
+    function persist(){ if(!EDIT||!sy) return; S.sy=sy; try{ localStorage.setItem(KEY,JSON.stringify({v:S.v,split:S.split,src:S.src,cm:S.cm,ts:S.ts,sy:sy})); }catch(e){} }
+    function view(k){ return sy.P[k]?sy.P[k].x:sy.I[k]?sy.I[k].x:sy.seen[k]; }
+    function diff(){
+      if(!EDIT||!sy) return;
+      var f=flat(), keys={};
+      [f,sy.seen,sy.P,sy.I].forEach(function(o){ Object.keys(o).forEach(function(k){ keys[k]=1; }); });
+      Object.keys(keys).forEach(function(k){
+        var cur=view(k); if(same(f[k],cur)) return;
+        var b=sy.P[k]?sy.P[k].b:(cur===undefined?null:cur);
+        sy.P[k]={x:f[k]===undefined?null:f[k],b:b,t:sy.P[k]?sy.P[k].t:Date.now()};
+        if(!sy.I[k]&&same(sy.P[k].x,b)) delete sy.P[k];
+      });
+      S.sy=sy;
+      if(n(sy.P)) schedule();
+      status();
+    }
+
+    // ----- GitHub -----
+    function b64(s){ return btoa(unescape(encodeURIComponent(s))); }
+    function unb64(b){ return decodeURIComponent(escape(atob(String(b).replace(/\n/g,'')))); }
+    function gh(method,url,body,tag){
+      var h={'Accept':'application/vnd.github+json'}, t=''; try{ t=localStorage.getItem(TK)||''; }catch(e){}
+      if(t) h.Authorization='Bearer '+t; if(body) h['Content-Type']='application/json'; if(tag) h['If-None-Match']=tag;
+      return fetch('https://api.github.com/repos/'+REPO+url,{method:method,headers:h,cache:'no-store',body:body?JSON.stringify(body):undefined}).catch(function(){ throw new Error('нет связи с GitHub'); });
+    }
+    function httpErr(r){ return new Error(r.status===401?'ключ не подошёл или истёк, войди заново':(r.status===403||r.status===429)?'GitHub просит подождать или ключ без прав записи':r.status===404?'ключ без прав записи в репозиторий':'GitHub ответил ошибкой '+r.status); }
+    function get(useTag){
+      return gh('GET','/contents/'+FP+'?ref='+BR,null,useTag?etag:'').then(function(r){
+        if(r.status===304) return {same:true};
+        if(r.status===404) return {doc:null};
+        if(!r.ok){
+          if(!EDIT) return fetch('https://raw.githubusercontent.com/'+REPO+'/'+BR+'/'+FP+'?t='+Date.now(),{cache:'no-store'}).then(function(x){ if(x.status===404) return {doc:null}; if(!x.ok) throw httpErr(x); return x.json().then(function(d){ return {doc:d}; }); });
+          throw httpErr(r);
+        }
+        var tag=r.headers.get('ETag')||'';
+        return r.json().then(function(j){ etag=tag; return {doc:JSON.parse(unb64(j.content)),sha:j.sha}; });
+      });
+    }
+    function ensureBranch(){
+      return gh('GET','/git/ref/heads/'+BR).then(function(r){
+        if(r.ok) return;
+        return gh('GET','').then(function(x){ if(!x.ok) throw httpErr(x); return x.json(); })
+          .then(function(repo){ return gh('GET','/git/ref/heads/'+(repo.default_branch||'main')); })
+          .then(function(x){ if(!x.ok) throw httpErr(x); return x.json(); })
+          .then(function(ref){ return gh('POST','/git/refs',{ref:'refs/heads/'+BR,sha:ref.object.sha}); })
+          .then(function(x){ if(!x.ok&&x.status!==422) throw httpErr(x); });
+      });
+    }
+    function wait(ms){ return new Promise(function(ok){ setTimeout(ok,ms); }); }
+    // прочитать свежую версию → внести свои поля → записать; если кто-то успел раньше, повторить
+    function write(mutate,tries){
+      tries=tries||0;
+      return get(false).then(function(g){
+        var d=g.doc||{v:1,ep:1,seq:0,f:{},w:{}}; if(!d.f) d.f={}; if(!d.w) d.w={};
+        if(mutate(d)===false) return d;
+        d.seq=(d.seq||0)+1; d.at=new Date().toISOString(); d.date=DATE;
+        return (g.doc?Promise.resolve():ensureBranch()).then(function(){
+          var body={message:'Инвента бар: '+d.at,content:b64(JSON.stringify(d)),branch:BR}; if(g.sha) body.sha=g.sha;
+          return gh('PUT','/contents/'+FP,body).then(function(r){
+            if(r.ok){ etag=''; return d; }
+            if((r.status===409||r.status===422)&&tries<7) return wait(200+Math.random()*900).then(function(){ return write(mutate,tries+1); });
+            throw httpErr(r);
+          });
+        });
+      });
+    }
+
+    // ----- экран -----
+    function focusCode(){ var a=document.activeElement; if(!a||a.tagName!=='INPUT'||!a.closest) return null; var r=a.closest('#list [data-c]'); return r?r.getAttribute('data-c'):null; }
+    function replaceRow(c){
+      var it=byCode[c], o=rowOf[c]; if(!it||!o) return null;
+      var x=build(it); o.parentNode.replaceChild(x,o); rowOf[c]=x; x.hidden=o.hidden; return x;
+    }
+    function redraw(codes,all,flash){
+      if(!all&&!n(codes)) return;
+      var a=document.activeElement, keep=a&&a.tagName==='INPUT'&&a.closest('#list'), top=keep?a.getBoundingClientRect().top:0;
+      if(all){ ALL.forEach(function(it){ if(it.c!==focusCode()) replaceRow(it.c); else later[it.c]=1; }); svStatus(); if(!rcView.hidden) rcDraw(); }
+      Object.keys(codes).forEach(function(c){ var x=all?rowOf[c]:replaceRow(c); if(x&&flash){ x.classList.add('sync-new'); setTimeout(function(){ x.classList.remove('sync-new'); },1800); } });
+      apply(); refresh();
+      if(keep&&document.contains(a)){ var r=a.closest('[data-c]'); if(r&&r.hidden){ r.hidden=false; r.parentNode.hidden=false; } window.scrollBy(0,a.getBoundingClientRect().top-top); }
+    }
+    function put(k,x){
+      var p=k.split('|'), t=p[0], c=p[1], a, i;
+      if(k==='sv'){ SV=x||null; if(EDIT){ try{ if(SV) localStorage.setItem(SVKEY,JSON.stringify(SV)); else localStorage.removeItem(SVKEY); }catch(e){} } }
+      else if(t==='v'||t==='src'||t==='cm'){ var o=S[t]; if(x===null) delete o[c]; else o[c]=x; }
+      else if(t==='sp'){ if(x){ if(!S.split[c]) S.split[c]=[{id:rid(),n:'',v:''}]; } else delete S.split[c]; }
+      else if(t==='r'){
+        a=S.split[c];
+        if(x===null){ if(a){ for(i=a.length-1;i>=0;i--) if(a[i].id===p[2]) a.splice(i,1); if(!a.length) a.push({id:rid(),n:'',v:''}); } return; }
+        if(!a) a=S.split[c]=[];
+        for(i=0;i<a.length;i++) if(a[i].id===p[2]){ a[i].n=x.n; a[i].v=x.v; return; }
+        for(i=a.length-1;i>=0;i--) if(!a[i].n&&!a[i].v) a.splice(i,1);
+        a.push({id:p[2],n:x.n,v:x.v});
+      }
+    }
+    var ORD={sv:0,sp:1,r:2,v:3,src:4,cm:5};
+    function reconcile(flash){
+      if(!sy) return;
+      var keys={}; [srv,sy.seen].forEach(function(o){ Object.keys(o).forEach(function(k){ keys[k]=1; }); });
+      var fc=focusCode(), codes={}, all=false, hint=null;
+      Object.keys(keys).sort(function(a,b){ return ORD[a.split('|')[0]]-ORD[b.split('|')[0]]; }).forEach(function(k){
+        if(sy.P[k]||sy.I[k]||same(srv[k],sy.seen[k])) return;
+        var c=k==='sv'?null:k.split('|')[1];
+        if(c&&c===fc){ if(k.charAt(0)==='v'||k.charAt(0)==='r') hint=srv[k]; return; }   // в этой строке сейчас печатают — не трогаем
+        put(k,srv[k]===undefined?null:srv[k]);
+        if(srv[k]===undefined) delete sy.seen[k]; else sy.seen[k]=srv[k];
+        if(c) codes[c]=1; else all=true;
+      });
+      redraw(codes,all,flash!==false);
+      if(fc&&hint!==null&&rowOf[fc]){
+        var h=rowOf[fc].querySelector('.sync-hint')||rowOf[fc].appendChild(el('div','sync-hint'));
+        h.textContent='Только что внесли с другого телефона: '+(hint===undefined?'стёрто':(hint.v!==undefined?((hint.n?hint.n+' ':'')+hint.v):hint));
+      }
+      persist();
+    }
+    function valOf(x){ return x&&x.v!==undefined?x.v:x; }
+    function conflictBox(k){
+      var cf=CF[k], p=k.split('|'), c=p[1], it=byCode[c], mine=String(valOf(cf.mine)), theirs=String(valOf(cf.theirs));
+      var box=el('div','sync-cf'), name=cf.theirs&&cf.theirs.n?cf.theirs.n+': ':'';
+      box.appendChild(el('div','t',name+'вы оба внесли эту позицию. Второй телефон: '+theirs+', ты: '+mine+'.'));
+      var act=el('div','a');
+      function btn(label,val){
+        var b=el('button','',label); b.type='button';
+        b.addEventListener('click',function(){
+          delete CF[k]; delete sy.P[k];
+          var cur=srv[k]===undefined?null:srv[k]; put(k,cur); if(cur===null) delete sy.seen[k]; else sy.seen[k]=cur;
+          if(val!==null){
+            if(p[0]==='v') S.v[c]=val;
+            else (S.split[c]||[]).forEach(function(r){ if(r.id===p[2]) r.v=val; });
+          }
+          save(); var o={}; o[c]=1; redraw(o,false,false); status();
+        });
+        act.appendChild(b);
+      }
+      if(it&&parse(mine)!==null&&parse(theirs)!==null) btn('Сложить: '+theirs+' + '+mine,theirs.replace(/[+\-*\/]+$/,'')+'+'+mine);
+      btn('Моё: '+mine,mine); btn('Оставить '+theirs,null);
+      box.appendChild(act); return box;
+    }
+    function decorate(row,it){
+      Object.keys(CF).forEach(function(k){ if(k.split('|')[1]===it.c) row.appendChild(conflictBox(k)); });
+    }
+    function status(){
+      if(!bar) return;
+      bar.innerHTML=''; var cls='ok', text, btn=null, act=null;
+      if(!EDIT){ text=err?'Не получилось обновить: '+err:!ready?'Загружаю общую инвенту…':empty?'Общая инвента пока пустая. Только просмотр':'Общая инвента. Только просмотр'; cls=err?'bad':'view'; btn='Войти с ключом'; act=function(){ HIP.adminDialog(function(){ location.reload(); }); }; }
+      else if(!sy){ cls='bad'; if(ready){ text='Общая инвента не подключена'; btn='Подключить'; act=function(){ adopt(); }; } else text=err?'Нет связи: '+err:'Подключаюсь к общей инвенте…'; }
+      else{
+        var left=n(sy.P)+n(sy.I), cf=Object.keys(CF);
+        if(err){ cls='bad'; text='Не отправлено: '+left+' · '+err; }
+        else if(left){ cls='wait'; text='Отправляю…'; }
+        else text=ready?'Общая инвента · всё сохранено':'Подключаюсь к общей инвенте…';
+        if(cf.length){ text+=' · проверь: '+cf.length; btn='Показать'; act=function(){ var c=cf[0].split('|')[1], r=rowOf[c]; if(!r) return; setCat('all'); $('q').value=''; apply(); try{ r.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ r.scrollIntoView(); } }; }
+      }
+      bar.className='sync-bar '+cls; bar.appendChild(el('i')); bar.appendChild(el('span','',text));
+      if(btn){ var b=el('button','',btn); b.type='button'; b.addEventListener('click',act); bar.appendChild(b); }
+    }
+
+    // ----- обмен -----
+    function wipeLocal(){ S.v={}; S.split={}; S.src={}; S.cm={}; CF={}; }
+    function reset(d,notify){
+      snapshot(); wipeLocal(); SV=null; sy=fresh(d); srv={}; gen++; if(EDIT){ S.sy=sy; try{ localStorage.removeItem(SVKEY); }catch(e){} }
+      accept(d,true); redraw({},true,false); persist();
+      if(notify){ openM('<h3>Инвенту начали заново</h3><p>На другом телефоне очистили общую инвенту. Здесь тоже очищено.</p><button class="main" id="m-x">Понятно</button>'); $('m-x').onclick=closeM; }
+    }
+    function accept(d,quiet){
+      if(!d||!sy) return;
+      if(sy.ep&&d.ep!==sy.ep){ reset(d,EDIT); return; }
+      if((d.seq||0)<sy.seq) return;                        // GitHub иногда отдаёт чуть старую копию
+      var first=!sy.seq; sy.seq=d.seq||0; sy.ep=d.ep; srv=d.f||{}; empty=!Object.keys(srv).some(function(k){ return k!=='sv'; });
+      reconcile(!quiet&&!(first&&!EDIT)); status();
+    }
+    function schedule(ms){
+      if(!EDIT||!ready) return;
+      var now=Date.now(), old=Object.keys(sy.P).some(function(k){ return now-sy.P[k].t>5000; });
+      ms=ms!==undefined?ms:(old?0:1200); ms=Math.max(ms,lastPush+4500-now);
+      clearTimeout(pushT); pushT=setTimeout(push,ms);
+    }
+    function push(){
+      if(!EDIT||!sy) return Promise.resolve();
+      if(busy) return busy;
+      clearTimeout(pushT);
+      if(!n(sy.P)) return Promise.resolve();
+      var sent=sy.P, conf={}, gone=false, g=gen; sy.I=sent; sy.P={}; lastPush=Date.now(); persist(); status();
+      busy=write(function(d){
+        conf={}; gone=false;
+        if(sy.ep&&d.ep!==sy.ep){ gone=true; return false; }
+        Object.keys(sent).forEach(function(k){
+          var op=sent[k], cur=d.f[k]===undefined?null:d.f[k], t=k.split('|')[0], x=op.x;
+          if((t==='v'||t==='r')&&cur!==null&&!same(cur,op.b)&&d.w[k]!==DEV){
+            if(x===null) return;                             // второй уже изменил — не стираем
+            if(t==='r'&&(!cur.v||!x.v||cur.v===x.v&&cur.n!==x.n)) x={n:x.n||cur.n,v:x.v||cur.v};
+            else{ conf[k]={mine:x,theirs:cur}; return; }
+          }
+          if(x===null){ delete d.f[k]; delete d.w[k]; } else { d.f[k]=x; d.w[k]=DEV; }
+        });
+      }).then(function(d){
+        busy=null; err='';
+        if(g!==gen) return;
+        if(gone){ reset(d,true); return; }
+        if(!sy.ep) sy.ep=d.ep;
+        Object.keys(sent).forEach(function(k){
+          var op=sent[k]; if(op.x===null) delete sy.seen[k]; else sy.seen[k]=op.x;
+          if(conf[k]){ if(sy.P[k]) sy.P[k].b=op.b; else CF[k]=conf[k]; }
+        });
+        sy.I={}; accept(d);
+        var o={}; Object.keys(conf).forEach(function(k){ o[k.split('|')[1]]=1; }); redraw(o,false,false);
+        persist(); status(); if(n(sy.P)) schedule();
+      }).catch(function(e){
+        busy=null; if(g!==gen) return;
+        Object.keys(sent).forEach(function(k){ if(sy.P[k]) sy.P[k].b=sent[k].b; else sy.P[k]=sent[k]; }); sy.I={};
+        err=(e&&e.message)||'ошибка записи'; persist(); status(); schedule(/подождать/.test(err)?45000:8000);
+      });
+      return busy;
+    }
+    function pull(){
+      if(busy) return busy;
+      return get(true).then(function(r){
+        var was=err; err='';
+        if(r.same){ reconcile(); if(was) status(); return; }
+        if(r.doc) accept(r.doc); else { empty=true; status(); }
+      }).catch(function(e){ err=(e&&e.message)||'нет связи'; status(); });
+    }
+    function tick(){
+      if(!ready) return Promise.resolve();
+      if(EDIT&&!sy) return Promise.resolve();
+      return (EDIT&&n(sy.P)&&Date.now()-lastPush>4500)?push():pull();
+    }
+    function loop(){ clearTimeout(pollT); pollT=setTimeout(function(){ if(document.hidden){ loop(); return; } tick().then(loop,loop); },EDIT?4000:60000); }
+    function now(){
+      if(!ready||!sy) return Promise.resolve();
+      var p=busy||Promise.resolve();
+      return p.then(function(){ return EDIT&&n(sy.P)?push():null; }).then(pull);
+    }
+    function clear(dropSv){
+      var p=busy||Promise.resolve();
+      return p.then(function(){ return write(function(d){ var keep=dropSv?null:d.f.sv; d.ep=(d.ep||1)+1; d.f=keep?{sv:keep}:{}; d.w={}; }); })
+        .then(function(d){ err=''; reset(d,false); status(); });
+    }
+    function stale(d){ return !!(d&&d.at&&Date.now()-Date.parse(d.at)>14*86400000&&Object.keys(d.f||{}).some(function(k){ return k!=='sv'; })); }
+    // первый раз на этом телефоне: спросить, что делать с тем, что уже введено только здесь
+    function adopt(){
+      get(false).then(function(r){
+        var d=r.doc; empty=!d; err='';
+        var own=ALL.filter(has).length;
+        function join(){ sy=fresh(d); S.sy=sy; }
+        if(!own){ join(); if(d) accept(d,true); else { diff(); persist(); } status(); return; }
+        openM('<h3>Подключаем общую инвенту</h3><p></p><button class="main" id="m-add">Добавить мои в общую</button><button id="m-drop">Мои не нужны, убрать</button>');
+        sheet.querySelector('p').textContent='На этом телефоне уже введены остатки: '+own+' поз. Если это текущий пересчёт, добавь их в общую инвенту. Если это прошлая инвента, убери.';
+        $('m-add').onclick=function(){ closeM(); join(); if(d){ srv=d.f||{}; sy.seq=d.seq||0; } diff(); reconcile(false); push(); status(); };
+        $('m-drop').onclick=function(){ closeM(); snapshot(); wipeLocal(); join(); redraw({},true,false); if(d) accept(d,true); persist(); status(); };
+        status();
+      }).catch(function(e){ err=(e&&e.message)||'нет связи'; status(); });
+    }
+    function start(){
+      get(false).then(function(r){
+        ready=true; err=''; var d=r.doc; empty=!d;
+        if(EDIT&&stale(d)){ if(!sy){ sy=fresh(d); S.sy=sy; wipeLocal(); } return clear(true); }
+        if(EDIT&&!sy){ adopt(); return; }
+        if(d) accept(d,true); else status();
+        if(EDIT&&n(sy.P)) schedule(300);
+      }).then(loop).catch(function(e){ err=(e&&e.message)||'нет связи'; status(); setTimeout(start,8000); });
+    }
+
+    var css=document.createElement('style');
+    css.textContent='.sync-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--row-line,rgba(128,100,80,.25));border-radius:6px;background:var(--field,transparent);font:500 .8rem/1.35 \'Manrope\',system-ui,sans-serif;color:var(--muted)}'+
+      '.sync-bar i{flex:none;width:8px;height:8px;border-radius:50%;background:#5E9B6B}.sync-bar.wait i{background:#D29B45}.sync-bar.bad i{background:#C2544B}.sync-bar.view i{background:#8A8F98}.sync-bar span{flex:1;min-width:0}'+
+      '.sync-bar button,.sync-cf button{border:1px solid var(--row-line,rgba(128,100,80,.3));border-radius:6px;background:var(--surface,transparent);color:var(--accent-ink);font:600 .8rem \'Manrope\',system-ui,sans-serif;padding:6px 10px;cursor:pointer}'+
+      '#list .item.sync-new{animation:syncNew 1.8s ease-out}@keyframes syncNew{0%,35%{background-color:rgba(94,155,107,.26)}100%{background-color:transparent}}'+
+      '#list .item:has(.sync-cf),#list .item:has(.sync-hint){flex-wrap:wrap}.sync-cf,.sync-hint{flex:1 0 100%;width:100%;box-sizing:border-box;margin-top:6px;font:500 .8rem/1.4 \'Manrope\',system-ui,sans-serif}'+
+      '.sync-hint{color:#B27A2B}.sync-cf{padding:8px 10px;border-radius:6px;background:rgba(210,155,69,.16);color:var(--ink)}.sync-cf .a{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}'+
+      '#list.ro .split-btn,#list.ro .grp-actions,#list.ro .sub-x,#list.ro .cm-btn{display:none!important}#list.ro .sv-b{pointer-events:none}#list.ro input{border-color:transparent;pointer-events:none}'+
+      '#tools.ro #rcOpen{grid-column:1/-1}';
+    document.head.appendChild(css);
+    if(!EDIT){ list.classList.add('ro'); $('tools').classList.add('ro'); ['svLoad','sendStock','clearAll'].forEach(function(id){ $(id).style.setProperty('display','none','important'); }); }
+
+    SYNC={diff:diff,now:now,clear:clear,decorate:decorate,conflicts:function(){ return Object.keys(CF).length; }};
+    list.addEventListener('focusout',function(){ setTimeout(function(){ if(!ready||!sy) return; var h=list.querySelectorAll('.sync-hint'), fc=focusCode(); Array.prototype.forEach.call(h,function(x){ if(x.parentNode.getAttribute('data-c')!==fc) x.remove(); }); Object.keys(later).forEach(function(c){ if(c!==fc){ delete later[c]; replaceRow(c); apply(); } }); reconcile(); if(EDIT&&n(sy.P)) schedule(300); },150); });
+    document.addEventListener('visibilitychange',function(){ if(!ready||(EDIT&&!sy)) return; if(document.hidden){ if(EDIT) push(); } else tick(); });
+    window.addEventListener('online',function(){ if(ready) tick(); });
+    HIP.onChange=function(){ location.reload(); };
+    status(); start();
+  })();
+
 })();
 </script>
 <script>
