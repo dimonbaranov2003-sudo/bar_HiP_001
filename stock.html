@@ -1069,12 +1069,19 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   var P=HIP.parse, fmt=HIP.fmt, list=$('list');
   var st=null, T={sup:{},ded:{},cor:{}}, entries=[], rowsAll=[], secs=[], mode='view', cat='all';
 
+  // Если в инвенте нет разделения по вкусам, вкус из ТТК («Пюре Монин · Пюре Манго») списывается и приходуется на общую позицию.
+  // Сами ссылки (в ТТК, блюдах, накладных) не меняются: появится разделение в инвенте — снова пойдут по вкусам.
+  function rk(k,s){
+    if(typeof k!=='string') return k; var i=k.indexOf('::'); if(i<0) return k;
+    var src=s||st, it=src&&src.baseline&&src.baseline.items, x=it&&it[k.slice(0,i)];
+    return (x&&!(x.sub&&x.sub.length))?k.slice(0,i):k;
+  }
   // ---------- расчёт остатка: инвента + поставки − списания + ручные правки ----------
   function agg(){
     T={sup:{},ded:{},cor:{}};
-    (st.supplies||[]).forEach(function(x){ T.sup[x.k]=(T.sup[x.k]||0)+x.q; });
-    (st.deductions||[]).forEach(function(x){ T.ded[x.k]=(T.ded[x.k]||0)+x.q; });
-    (st.corrections||[]).forEach(function(x){ T.cor[x.k]=(T.cor[x.k]||0)+x.d; });
+    (st.supplies||[]).forEach(function(x){ var k=rk(x.k); T.sup[k]=(T.sup[k]||0)+x.q; });
+    (st.deductions||[]).forEach(function(x){ var k=rk(x.k); T.ded[k]=(T.ded[k]||0)+x.q; });
+    (st.corrections||[]).forEach(function(x){ var k=rk(x.k); T.cor[k]=(T.cor[k]||0)+x.d; });
   }
   function cur(key,base){ return Math.round((base+(T.sup[key]||0)-(T.ded[key]||0)+(T.cor[key]||0))*1000)/1000; }
   function stat(key,c){
@@ -1148,7 +1155,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     return m;
   }
   function anStep(s,k,u){
-    if(u==='л'){ var v=0; (s.supplies||[]).forEach(function(x){ if(x.k===k&&x.v>0&&x.v<=3) v=x.v; }); return v||0.5; }
+    if(u==='л'){ var v=0; (s.supplies||[]).forEach(function(x){ if(rk(x.k,s)===k&&x.v>0&&x.v<=3) v=x.v; }); return v||0.5; }
     if(u==='кг') return 0.1;
     return 1;
   }
@@ -1158,7 +1165,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     dates.sort(); dates=dates.slice(-c.win);
     var res={dates:dates,norms:{}}; if(!dates.length) return res;
     var U=anUnits(s), sum={};
-    (s.deductions||[]).forEach(function(d){ if(d.d&&dates.indexOf(d.d)>-1) sum[d.k]=(sum[d.k]||0)+d.q; });
+    (s.deductions||[]).forEach(function(d){ if(d.d&&dates.indexOf(d.d)>-1){ var k=rk(d.k,s); sum[k]=(sum[k]||0)+d.q; } });
     Object.keys(sum).forEach(function(k){
       var u=U[k]; if(!u||(s.hidden&&s.hidden[k])) return;
       var step=anStep(s,k,u), need=sum[k]/dates.length*c.cover;
@@ -1438,7 +1445,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     if(!HIP.isAdmin()){ spShowMsg('Нужен админ-режим: вернись назад, нажми на подпись d.b wish и войди по ключу.',true); return; }
     saving=true; spSave.disabled=true; spSave.textContent='Сохраняю…'; spShowMsg('');
     var now=new Date().toISOString(), rows=draft.map(function(x,i){ var r={id:'s'+Date.now().toString(36)+i,t:now,k:x.key,n:x.name,q:x.q}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.doc){ r.doc=x.doc; r.dn=x.dn; r.fq=x.fq; if(x.cm) r.cm=x.cm; } return r; }), smap={};
-    draft.forEach(function(x){ if(x.map&&x.map.ut){ smap[x.map.ut]={k:x.map.k,m:x.map.m,n:x.map.n}; if(x.map.u) smap[x.map.ut].u=x.map.u; } });
+    draft.forEach(function(x){ if(x.map&&x.map.ut){ var m0=supRaw()[x.map.ut], mk=(m0&&m0.k&&m0.k!==x.map.k&&rk(m0.k)===x.map.k)?m0.k:x.map.k; smap[x.map.ut]={k:mk,m:x.map.m,n:x.map.n}; if(x.map.u) smap[x.map.ut].u=x.map.u; } });
     HIP.update(function(s){ s.supplies=(s.supplies||[]).concat(rows); if(Object.keys(smap).length) s.supMap=Object.assign({},s.supMap||{},smap); return s; }).then(function(res){
       st=res; draft=[]; saving=false; spSave.disabled=false; render(); renderDraft(); renderLog(); spShowMsg('Поставка сохранена, остатки обновлены.'); SPSC.scrollTop=0;
     }).catch(function(e){ saving=false; spSave.disabled=false; renderDraft(); spShowMsg((e&&e.message)||'Не получилось сохранить.',true); });
@@ -1582,7 +1589,8 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   var SEEDP=Promise.resolve();
   function seedLoad(){ try{ SEEDP=HIP.read('data/supmap-seed.json').then(function(d){ if(d&&typeof d==='object'&&!Array.isArray(d)) SEED=d; }).catch(function(){}); }catch(e){} }
   seedLoad();
-  function supm(){ var m=(st&&st.supMap)||{}, o={}; Object.keys(SEED).forEach(function(u){ o[u]=SEED[u]; }); Object.keys(m).forEach(function(u){ o[u]=Object.assign({},SEED[u]||{},m[u]); }); return o; }   // запись из остатков главнее, но дополняется именем и единицей из seed
+  function supm(){ var o=supRaw(); Object.keys(o).forEach(function(u){ var k=o[u]&&o[u].k; if(k&&rk(k)!==k) o[u]=Object.assign({},o[u],{k:rk(k)}); }); return o; }
+  function supRaw(){ var m=(st&&st.supMap)||{}, o={}; Object.keys(SEED).forEach(function(u){ o[u]=SEED[u]; }); Object.keys(m).forEach(function(u){ o[u]=Object.assign({},SEED[u]||{},m[u]); }); return o; }   // запись из остатков главнее, но дополняется именем и единицей из seed
   var IVNOISE={'емк':1,'креп':1,'л':1,'мл':1,'бут':1,'бутылка':1,'стекл':1,'об':1,'объемная':1,'доля':1,'этилового':1,'спирта':1,'спирт':1,'ст':1,'шт':1,'упак':1,'серия':1,'коллекция':1,'г':1,'у':1,'ж':1,'нов':1,'диз':1,'урожай':1,'год':1};
   function ivCore(name){   // значимые слова названия: без кавычек, цифр, объёма, крепости и служебных слов; порядок не важен
     var t=norm(name).replace(/[«»"“”„']/g,' ').replace(/[^a-zа-я0-9]+/g,' ').split(' '), o={}, r=[];
@@ -2240,7 +2248,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     slLearn=[]; var sm=(st&&st.salesMap)||{};   // уже настроенные блюда: подсказка для похожих (другой объём той же позиции)
     Object.keys(sm).forEach(function(k){
       var m=sm[k], i=k.indexOf(' | '); if(!m||!m.c||i<0) return;
-      var d=k.slice(i+3); if(!m.c.every(function(c){ return slOptMap[c.k]; })) return;
+      var d=k.slice(i+3); if(!m.c.every(function(c){ return slOptMap[rk(c.k)]; })) return;
       slLearn.push({k:k,g:k.slice(0,i),sig:toks(d).sort().join(' '),vol:volL(d),c:m.c});
     });
   }
@@ -2268,7 +2276,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function compsOf(rows){
     var by={}, comps=[], miss=[];
     rows.forEach(function(r){
-      var o=r.k&&slOptMap[r.k];
+      var o=r.k&&slOptMap[rk(r.k)];
       if(o&&((r.u==='шт')===(o.u==='шт'))&&r.sq>0){ if(by[r.k]) by[r.k].q+=r.sq; else { by[r.k]={k:r.k,q:r.sq}; comps.push(by[r.k]); } }
       else if(!/^(лед|вода)/.test(norm(r.n))&&miss.indexOf(r.n)<0) miss.push(r.n);
     });
@@ -2334,7 +2342,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function learned(r){
     var sig=toks(r.d).sort().join(' '), g=nrm(r.g), dv=volL(r.d); if(!sig) return null;
     for(var i=0;i<slLearn.length;i++){ var L=slLearn[i]; if(L.sig!==sig||L.g!==g||L.k===r.key) continue;
-      var ok=true, cs=L.c.map(function(c){ var o=slOptMap[c.k], q=c.q; if(o.u==='л'&&L.vol&&dv&&L.vol!==dv) q=Math.round(q*dv/L.vol*10000)/10000; else if(o.u==='л'&&L.vol!==dv&&(!L.vol||!dv)) ok=false; return {k:c.k,q:q}; });
+      var ok=true, cs=L.c.map(function(c){ var o=slOptMap[rk(c.k)], q=c.q; if(o.u==='л'&&L.vol&&dv&&L.vol!==dv) q=Math.round(q*dv/L.vol*10000)/10000; else if(o.u==='л'&&L.vol!==dv&&(!L.vol||!dv)) ok=false; return {k:c.k,q:q}; });
       if(ok) return {c:cs,why:'как у похожего блюда'};
     }
     return null;
@@ -2362,14 +2370,35 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var q=portionFor(best,r.d,true);
     return {c:[{k:best.key,q:(q>0?q:null)}],why:why};
   }
+  // позиции, у которых бывают вкусы: соки, сиропы, пюре, вермуты, лимонады, молоко
+  function flavParents(){
+    var out={};
+    function add(k){ if(typeof k==='string'&&k.indexOf('::')>0) out[k.slice(0,k.indexOf('::'))]=1; }
+    ttkList().forEach(function(c){ (c.ings||[]).forEach(function(x){ add(x.k); }); });
+    var D=(DISH&&DISH.dishes)||{}; Object.keys(D).forEach(function(d){ (D[d].ings||[]).forEach(function(x){ add(x.k); }); });
+    var sm=(st&&st.salesMap)||{}; Object.keys(sm).forEach(function(d){ (sm[d].c||[]).forEach(function(c){ add(c.k); }); });
+    var sp=(st&&st.supMap)||{}; Object.keys(sp).forEach(function(u){ add(sp[u].k); });
+    return out;
+  }
+  // Блюдо могли запомнить ещё без сока / сиропа / пюре (их тогда не было в остатках). Если сохранённый состав целиком есть в ТТК,
+  // дописываем недостающее и даём проверить. Записи с пометкой v:2 уже сохранены полностью или поправлены руками — их не трогаем.
+  function topUp(r,m){
+    if(m.v) return null; var t=ttkMatch(r); if(!t) return null;
+    var inT={}, has={}; t.c.forEach(function(c){ inT[c.k]=1; }); m.c.forEach(function(c){ has[c.k]=1; });
+    if(!m.c.every(function(c){ return inT[c.k]; })) return null;
+    var fp=flavParents(), extra=t.c.filter(function(c){ return !has[c.k]&&c.q>0&&fp[String(c.k).split('::')[0]]; });
+    return extra.length?{s:'sug',m:{c:m.c.concat(extra)},why:'дописал из ТТК то, чего не хватало',miss:t.miss}:null;
+  }
   function effective(r){
-    var m=mapDraft[r.key]||((st.salesMap||{})[r.key]);
-    if(m){ if(m.ign) return {s:'ign',m:m}; if(m.c&&m.c.length&&m.c.every(function(c){ return slOptMap[c.k]; })) return {s:'ok',m:m}; }
+    var d=mapDraft[r.key], m=d||((st.salesMap||{})[r.key]);
+    if(m){ if(m.ign) return {s:'ign',m:m}; if(m.c&&m.c.length&&m.c.every(function(c){ return slOptMap[rk(c.k)]; })) return (!d&&topUp(r,m))||{s:'ok',m:m}; }
     if(presetIgn(r)) return {s:'ign',m:{ign:1}};
     var sg=suggest(r); if(sg){ if(sg.c.every(function(c){ return c.q>0; })) return {s:'sug',m:{c:sg.c},why:sg.why,miss:sg.miss}; return {s:'none',pre:sg.c,cd:cands(r)}; }
     return {s:'none',cd:cands(r)};
   }
-  function fmtQ(k,q){ var o=slOptMap[k]; if(!o) return fmt(q); if(o.u==='л') return q<1?fmt(Math.round(q*1000))+' мл':fmt(r3(q))+' л'; if(o.u==='кг') return q<1?fmt(Math.round(q*1000))+' г':fmt(r3(q))+' кг'; return fmt(r3(q))+' '+o.u; }
+  // подпись позиции: если вкуса в остатках нет, видно и вкус, и откуда он списывается
+  function slName(k){ var o=slOptMap[rk(k)]; if(!o) return k; return rk(k)===k?o.name:k.slice(k.indexOf('::')+2)+' (из «'+o.name+'»)'; }
+  function fmtQ(k,q){ var o=slOptMap[rk(k)]; if(!o) return fmt(q); if(o.u==='л') return q<1?fmt(Math.round(q*1000))+' мл':fmt(r3(q))+' л'; if(o.u==='кг') return q<1?fmt(Math.round(q*1000))+' г':fmt(r3(q))+' кг'; return fmt(r3(q))+' '+o.u; }
   function dispUnit(o){ return o.u==='л'?'мл':(o.u==='кг'?'г':o.u); }
   function toDisp(o,q){ return (o.u==='л'||o.u==='кг')?Math.round(q*1000*100)/100:q; }
   function fromDisp(o,v){ return (o.u==='л'||o.u==='кг')?v/1000:v; }
@@ -2382,9 +2411,9 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var b=el('button','sl-row s-'+r.eff.s); b.type='button';
     var tx=el('div','sl-t'); tx.appendChild(el('span','',r.d));
     var sub=r.g.replace(/\.$/,'');
-    if(r.eff.s==='ok'||r.eff.s==='sug') sub+=' · '+r.eff.m.c.map(function(c){ var o=slOptMap[c.k]; return '−'+fmtQ(c.k,c.q*r.c)+' '+(o?o.name:c.k); }).join(', ')+(r.eff.s==='sug'&&r.eff.why?' ('+r.eff.why+')':'')+(r.eff.s==='sug'&&r.eff.miss&&r.eff.miss.length?'. Не из остатков: '+r.eff.miss.join(', '):'');
+    if(r.eff.s==='ok'||r.eff.s==='sug') sub+=' · '+r.eff.m.c.map(function(c){ return '−'+fmtQ(c.k,c.q*r.c)+' '+slName(c.k); }).join(', ')+(r.eff.s==='sug'&&r.eff.why?' ('+r.eff.why+')':'')+(r.eff.s==='sug'&&r.eff.miss&&r.eff.miss.length?'. Не из остатков: '+r.eff.miss.join(', '):'');
     else if(r.eff.s==='ign') sub+=' · не списывается';
-    else if(r.eff.pre) sub+=' · '+(slOptMap[r.eff.pre[0].k]?slOptMap[r.eff.pre[0].k].name:'')+': укажи, сколько на порцию';
+    else if(r.eff.pre) sub+=' · '+(slOptMap[rk(r.eff.pre[0].k)]?slName(r.eff.pre[0].k):'')+': укажи, сколько на порцию';
     else if(r.eff.cd&&r.eff.cd.length) sub+=' · похоже: '+r.eff.cd[0].o.name+(r.eff.cd.length>1?' и ещё '+(r.eff.cd.length-1):'')+'. Выбери';
     else sub+=' · нужно выбрать, что списывать';
     tx.appendChild(el('small','',sub));
@@ -2409,7 +2438,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var m=(r.eff.s==='ok'||r.eff.s==='sug')?r.eff.m:(r.eff.pre?{c:r.eff.pre}:null);
     var cl=cands(r).slice(0,5).map(function(c){ return c.o; });
     if(!cl.length){ var gr=groupsFor(r.g), gi=gr?slOpts.filter(function(o){ return gr.indexOf(norm(o.g))>-1; }):[]; if(gi.length&&gi.length<=6) cl=gi; }   // в маленькой группе (пиво на розлив и т.п.) показываем все позиции
-    ed={row:r,cd:cl,comps:(m?m.c:[]).map(function(c){ return {k:c.k,val:c.q>0?String(toDisp(slOptMap[c.k],c.q)).replace('.',','):''}; })};
+    ed={row:r,cd:cl,comps:(m?m.c:[]).map(function(c){ return {k:c.k,val:c.q>0?String(toDisp(slOptMap[rk(c.k)],c.q)).replace('.',','):''}; })};
     spLayer=2; try{ history.pushState({sp:2},''); spPushed++; }catch(e){}
     slEditBuild(); slEdit.hidden=false; slPick.hidden=true; slList.hidden=true; slInfo.hidden=true; slDock.hidden=true; SLSC.scrollTop=0;
   }
@@ -2420,7 +2449,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     slEdit.appendChild(el('span','sp-lbl','Что списывать на одну порцию'));
     if(!ed.comps.length) slEdit.appendChild(el('p','sp-hint','Пока ничего. Найди позицию ниже.'));
     ed.comps.forEach(function(c,i){
-      var o=slOptMap[c.k], row=el('div','sl-comp'); row.appendChild(el('span','n',o?o.name:c.k));
+      var o=slOptMap[rk(c.k)], row=el('div','sl-comp'); row.appendChild(el('span','n',slName(c.k)));
       var inp=el('input','sp-in'); inp.type='text'; inp.setAttribute('inputmode','decimal'); inp.setAttribute('autocomplete','off'); inp.value=c.val; inp.addEventListener('input',function(){ c.val=inp.value; });
       row.appendChild(inp); row.appendChild(el('span','u',o?dispUnit(o):'')); var rm=el('button','sp-rm','×'); rm.type='button'; rm.addEventListener('click',function(){ ed.comps.splice(i,1); slEditBuild(); }); row.appendChild(rm); slEdit.appendChild(row);
     });
@@ -2437,14 +2466,14 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
           b.addEventListener('click',function(){
             var src=ttkSource(c,ed.row.d), t=src?ttkComps(src.id):null;
             if(!t||!t.comps.length){ slShow('В этой ТТК нет позиций из остатков.','err'); return; }
-            slShow(''); ed.comps=t.comps.map(function(x){ return {k:x.k,val:String(toDisp(slOptMap[x.k],x.q)).replace('.',',')}; });
+            slShow(''); ed.comps=t.comps.map(function(x){ return {k:x.k,val:String(toDisp(slOptMap[rk(x.k)],x.q)).replace('.',',')}; });
             ed.tk={name:src===c?c.name:c.name+' → '+src.name,miss:t.miss}; slEditBuild();
           }); tr.appendChild(b);
         });
       };
       tq.addEventListener('input',drawT); drawT();
     }
-    var have={}; ed.comps.forEach(function(c){ have[c.k]=1; }), cd=ed.cd.filter(function(o){ return !have[o.key]; });
+    var have={}; ed.comps.forEach(function(c){ have[rk(c.k)]=1; }), cd=ed.cd.filter(function(o){ return !have[o.key]; });
     if(cd.length){
       slEdit.appendChild(el('span','sp-lbl','Похоже по названию'));
       cd.forEach(function(o){
@@ -2464,7 +2493,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     });
     var btns=el('div','sl-btns'), ok=el('button','main','Сохранить'), ig=el('button','','Не списывать'), cn=el('button','','Отмена'); ok.type=ig.type=cn.type='button';
     ok.addEventListener('click',function(){
-      var comps=[]; for(var i=0;i<ed.comps.length;i++){ var c=ed.comps[i], o=slOptMap[c.k], v=P(c.val); if(v===null||!(v>0)){ slShow('Укажи число у позиции «'+(o?o.name:c.k)+'».','err'); return; } comps.push({k:c.k,q:Math.round(fromDisp(o,v)*10000)/10000}); }
+      var comps=[]; for(var i=0;i<ed.comps.length;i++){ var c=ed.comps[i], o=slOptMap[rk(c.k)], v=P(c.val); if(v===null||!(v>0)){ slShow('Укажи число у позиции «'+slName(c.k)+'».','err'); return; } comps.push({k:c.k,q:Math.round(fromDisp(o,v)*10000)/10000}); }
       if(!comps.length){ slShow('Добавь позицию или нажми «Не списывать».','err'); return; }
       slShow(''); mapDraft[ed.row.key]={c:comps}; spUiBack();
     });
@@ -2491,7 +2520,10 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function moveDlg(d){ rootEl.appendChild(d.el.parentNode); return d; }
   function doApply(){
     var agg={}, newMap={}, dishes=0, portions=0;
-    rep.rows.forEach(function(r){ var e=r.eff; if(e.s==='ign'){ newMap[r.key]={ign:1}; return; } if(e.s==='none') return; newMap[r.key]={c:e.m.c.map(function(c){ return {k:c.k,q:c.q}; })}; dishes++; portions+=r.c; e.m.c.forEach(function(c){ agg[c.k]=(agg[c.k]||0)+c.q*r.c; }); });
+    rep.rows.forEach(function(r){ var e=r.eff; if(e.s==='ign'){ newMap[r.key]={ign:1}; return; } if(e.s==='none') return;
+      var old=(st.salesMap||{})[r.key], keep=!mapDraft[r.key]&&old&&old.c&&old.c.some(function(c){ return !slOptMap[rk(c.k)]; });   // чего-то из сохранённого состава сейчас нет в остатках: запомненное не затираем
+      if(!keep) newMap[r.key]={c:e.m.c.map(function(c){ return {k:c.k,q:c.q}; }),v:2};
+      dishes++; portions+=r.c; e.m.c.forEach(function(c){ var k=rk(c.k); agg[k]=(agg[k]||0)+c.q*r.c; }); });
     var anOut=null, id='i'+Date.now().toString(36), now=new Date().toISOString(), date=rep.date, skipped=rep.cnt.none;
     var deds=Object.keys(agg).map(function(k,i){ return {id:id+'-'+i,imp:id,t:now,k:k,q:Math.round(agg[k]*10000)/10000,d:date}; });
     slBusy=true; slApply.disabled=true; slApply.textContent='Списываю…'; slShow('');

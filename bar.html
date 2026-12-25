@@ -1687,13 +1687,27 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 
   // позиции из остатков
   function stockOpts(){
-    var out=[], it=(st&&st.baseline&&st.baseline.items)||{}, hid=(st&&st.hidden)||{};
+    var out=[], it=(st&&st.baseline&&st.baseline.items)||{}, hid=(st&&st.hidden)||{}, fl=flavours();
     Object.keys(it).map(function(c){ return [c,it[c]]; }).sort(function(a,b){ return (a[1].o||0)-(b[1].o||0); }).forEach(function(p){
       var c=p[0], x=p[1];
       if(x.sub&&x.sub.length) x.sub.forEach(function(s){ var k=c+'::'+s.n; if(!hid[k]) out.push({k:k,n:x.n+' · '+s.n,u:x.u,g:x.g}); });
-      else if(!hid[c]) out.push({k:c,n:x.n,u:x.u,g:x.g});
+      else if(!hid[c]){
+        out.push({k:c,n:x.n,u:x.u,g:x.g});
+        // в инвенте нет разделения по вкусам: знакомые вкусы можно выбрать, списываются с общей позиции
+        (fl[c]||[]).forEach(function(f){ var k=c+'::'+f; if(!hid[k]) out.push({k:k,n:x.n+' · '+f,u:x.u,g:x.g,gen:x.n}); });
+      }
     });
     return out;
+  }
+  // вкусы, которые уже встречаются в ТТК, продажах и накладных: {код общей позиции: [вкусы]}
+  function flavours(){
+    var m={};
+    function add(k){ var i=typeof k==='string'?k.indexOf('::'):-1; if(i<0) return; var p=k.slice(0,i), f=k.slice(i+2), a=m[p]=m[p]||[]; if(a.indexOf(f)<0) a.push(f); }
+    ((ttk&&ttk.cards)||[]).forEach(function(c){ (c.ings||[]).forEach(function(x){ add(x.k); }); });
+    var sm=(st&&st.salesMap)||{}; Object.keys(sm).forEach(function(d){ (sm[d].c||[]).forEach(function(c){ add(c.k); }); });
+    var sp=(st&&st.supMap)||{}; Object.keys(sp).forEach(function(u){ add(sp[u].k); });
+    Object.keys(m).forEach(function(p){ m[p].sort(); });
+    return m;
   }
   function stockMap(){ var m={}; stockOpts().forEach(function(o){ m[o.k]=o; }); return m; }
   function runit(u){ return u==='л'?'мл':(u==='кг'?'г':'шт'); }
@@ -1875,7 +1889,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     if(!draft.ings.length) rowsBox.appendChild(el('p','sp-hint','Пока пусто. Нажми «Добавить в состав» и найди позицию из остатков.'));
     draft.ings.forEach(function(x,i){
       var r=el('div','tk-ing'), t=el('div','t'); t.appendChild(document.createTextNode(x.p?'Премикс «'+((card(x.p)||{}).name||x.n)+'»':x.n));
-      var sm=el('small'); if(x.k){ var o=smap&&smap[x.k]; sm.textContent=smap?(o?o.g+' · из остатков':'⚠ нет в остатках, спишется только после отправки инвенты'):'из остатков'; if(smap&&!o) sm.style.color='#E0A458'; }
+      var sm=el('small'); if(x.k){ var o=smap&&smap[x.k]; sm.textContent=smap?(o?(o.gen?'спишется с общей позиции «'+o.gen+'»':o.g+' · из остатков'):'⚠ нет в остатках, спишется только после отправки инвенты'):'из остатков'; if(smap&&!o) sm.style.color='#E0A458'; }
       else if(x.p){ sm.textContent=card(x.p)?'премикс · списывает его состав пропорционально':'⚠ премикс удалён'; if(!card(x.p)) sm.style.color='#E0A458'; }
       else sm.textContent='без привязки · на остатки не влияет'; t.appendChild(sm);
       if(draft.type!=='premix'){ var pm=el('button','tk-pm'+(x.nop?' off':''),x.nop?'✕ отдельно, не в премикс':'✓ идёт в премикс'); pm.type='button'; pm.addEventListener('click',function(){ x.nop=x.nop?0:1; pm.textContent=x.nop?'✕ отдельно, не в премикс':'✓ идёт в премикс'; pm.classList.toggle('off',!!x.nop); renderPrev(); }); t.appendChild(pm); }
@@ -1929,7 +1943,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       var hay=norm(c.name); if(!q.every(function(x){ return hay.indexOf(x)>-1; })) return;
       row(c.name,'премикс',function(){ addIng({p:c.id,n:c.name,u:'мл',q:null}); });
     });
-    if(st&&st.baseline){ var c2=0; stockOpts().forEach(function(o){ if(c2>=30) return; var hay=norm(o.n+' '+o.g); if(!q.every(function(x){ return hay.indexOf(x)>-1; })) return; c2++; row(o.n,o.g+' · '+o.u,function(){ addIng({k:o.k,n:o.n,u:runit(o.u),q:null}); }); }); }
+    if(st&&st.baseline){ var c2=0; stockOpts().forEach(function(o){ if(c2>=30) return; var hay=norm(o.n+' '+o.g); if(!q.every(function(x){ return hay.indexOf(x)>-1; })) return; c2++; row(o.n,o.gen?'спишется с «'+o.gen+'»':o.g+' · '+o.u,function(){ addIng({k:o.k,n:o.n,u:runit(o.u),q:null}); }); }); }
     else pickRes.appendChild(el('p','sp-hint',st?'Остатки ещё не отправлены — можно добавить только свой ингредиент или премикс.':'Загружаю остатки…'));
     var fb=el('button','sp-row'); fb.type='button'; fb.appendChild(el('span','sp-n','Без привязки: «'+raw+'»')); fb.appendChild(el('span','sp-g','не списывается')); fb.addEventListener('click',function(){ addIng({n:raw,u:/л[её]д|ice/i.test(raw)?'г':'мл',q:null,nop:1}); }); pickRes.appendChild(fb);
   }
