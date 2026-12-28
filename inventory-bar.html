@@ -832,6 +832,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 @keyframes nvOutR{to{transform:translateX(100%)}}
 @keyframes nvInL{from{transform:translateX(-28%);filter:brightness(.8)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<style id="xp-css">
+.xa-wrap{text-align:center;margin:10px 0 4px}
+.xa-btn{height:34px;padding:0 14px;border:1px solid var(--row-line,rgba(128,100,80,.3));border-radius:6px;background:var(--field,transparent);color:var(--accent-ink,var(--accent));font:600 .78rem 'Manrope',system-ui,sans-serif;box-shadow:none}
+body.rc-mode .xa-wrap{display:none}
+</style>
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -879,6 +884,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 <p class="sv-status" id="svStatus"></p>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
+<p class="xa-wrap" id="xpWrap"><button class="xa-btn" id="xpAdd" type="button">+ Добавить позицию</button></p>
 <button class="send-stock" id="sendStock" type="button">Отправить в общие остатки</button>
 <button class="clear-all" id="clearAll" type="button">Очистить всё</button>
 <datalist id="ttk-names"></datalist>
@@ -1083,6 +1089,38 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     g.items.forEach(function(it){ var r=build(it); rowOf[it.c]=r; sec.appendChild(r); });
     list.appendChild(sec); secs.push({el:sec,n:n,items:g.items});
   });
+  // ---------- свои позиции (то, чего нет в бланке iiko): общие, из data/state.json → extra ----------
+  var byCode=null, XT={at:'',tag:'',busy:null,last:0};
+  function secFor(g){
+    for(var i=0;i<secs.length;i++) if(secs[i].items===g.items) return secs[i];
+    var sec=el('section','demo-panel'); sec.style.setProperty('--dot',CATCOL[g.cat]||'#D6A56D');
+    var head=el('div','cat-head'), dot=el('span','dot'), h2=el('h2','',g.g), n=el('span','n'); dot.style.background=CATCOL[g.cat]||'#D6A56D';
+    head.appendChild(dot); head.appendChild(h2); head.appendChild(n); sec.appendChild(head); list.appendChild(sec);
+    var rec={el:sec,n:n,items:g.items}; secs.push(rec); return rec;
+  }
+  function xpAddItem(code,d){
+    var g=null; BLANK.forEach(function(x){ if(!g&&x.g===d.g) g=x; });
+    if(!g){ g={g:d.g,cat:d.cat,s:0,req:false,items:[]}; BLANK.push(g); }
+    var it={c:code,n:d.n,u:d.u,s:0,sp:!!d.sp,x:1,g:g.g,cat:g.cat,req:g.req};
+    var sec=secFor(g); g.items.push(it); ALL.push(it); if(byCode) byCode[code]=it;
+    rowOf[code]=build(it); sec.el.appendChild(rowOf[code]);
+  }
+  function xpDropItem(it){
+    BLANK.forEach(function(g){ var i=g.items.indexOf(it); if(i>-1) g.items.splice(i,1); });
+    var j=ALL.indexOf(it); if(j>-1) ALL.splice(j,1); if(byCode) delete byCode[it.c];
+    if(rowOf[it.c]){ rowOf[it.c].remove(); delete rowOf[it.c]; }
+  }
+  function xpApply(st){
+    if(!st||!(st.baseline||st.extra)) return false;
+    if(XT.at&&st.updated&&st.updated<XT.at) return false;   // Pages ещё отдаёт старую версию
+    XT.at=st.updated||XT.at;
+    var want=st.extra||{}, changed=false, have={}, names={};
+    ALL.slice().forEach(function(it){ if(!it.x){ names[HIP.nameKey(it.n)]=1; return; } if(!want[it.c]){ xpDropItem(it); changed=true; } else have[it.c]=1; });
+    Object.keys(want).forEach(function(c){ if(!have[c]&&!names[HIP.nameKey(want[c].n)]){ xpAddItem(c,want[c]); changed=true; } });
+    return changed;
+  }
+  if(window.HIP) xpApply(HIP.cached());
+
   function refresh(){
     var req=ALL.filter(function(i){ return i.req; }), f=req.filter(has).length; $('prog').textContent='Заполнено '+f+' из '+req.length;
     secs.forEach(function(sc){ sc.n.textContent=sc.items.filter(has).length+'/'+sc.items.length; });
@@ -1147,12 +1185,23 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     await loadLib(); var buf=await loadTpl(); var wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
     var wss=[wb.getWorksheet('Товары')||wb.worksheets[0], wb.getWorksheet('Блюда,Заготовки')||wb.worksheets[1]];
     ALL.forEach(function(it){
+      if(it.x) return;
       var ws=wss[it.s], cm=(S.cm[it.c]||'').trim();
       if(cm&&svOf(it)){ ws.getCell('I'+it.r).value=cm; var ln=Math.ceil(cm.length/40); if(ln>1){ var rw=ws.getRow(it.r); rw.height=Math.max(rw.height||12.75,ln*11); } }
       var v=itemVal(it); if(v===null) return; ws.getCell('G'+it.r).value=v;
       var sp=S.split[it.c];
       if(sp){ var note=sp.filter(function(r){ return parse(r.v)!==null; }).map(function(r){ return (r.n||'без названия')+' '+fmt(parse(r.v)); }).join('; '); if(note) ws.getCell('H'+it.r).value=note; }
     });
+    var own=ALL.filter(function(it){ return it.x&&itemVal(it)!==null; });
+    if(own.length){
+      var x=wb.addWorksheet('Нет в бланке',{pageSetup:{paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+      [44,12,8,48].forEach(function(w,i){ x.getColumn(i+1).width=w; });
+      [['Наименование','Остаток','Ед.','Разбивка']].concat(own.map(function(it){
+        var sp=S.split[it.c]; return [it.n,itemVal(it),it.u,sp?sp.filter(function(r){ return parse(r.v)!==null; }).map(function(r){ return (r.n||'без названия')+' '+fmt(parse(r.v)); }).join('; '):''];
+      })).forEach(function(vals,i){
+        var row=x.getRow(i+1); vals.forEach(function(v,j){ var c=row.getCell(j+1); c.value=v; c.font={name:'Arial',size:9,bold:i===0}; c.alignment={wrapText:true,vertical:'top'}; c.border={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}}; });
+      });
+    }
     var out=await wb.xlsx.writeBuffer(); return new File([out],'Инвента_бар_'+iso+'.xlsx',{type:MIME});
   }
   function ready(f,copyFn,title,dlLabel){
@@ -1174,10 +1223,10 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       $('m-copy').onclick=function(){ copyText(tsv(),this); }; $('m-retry').onclick=go; $('m-x').onclick=closeM; });
   }
   function synced(fn){
-    if(!SYNC){ fn(); return; }
+    if(!SYNC){ xpFetch().then(fn); return; }
     openM('<h3>Сверяюсь с общей инвентой…</h3><p>Секунду.</p>');
     var done=false; function go2(){ if(done) return; done=true; closeM(); fn(); }
-    SYNC.now().then(go2,go2); setTimeout(go2,7000);
+    xpFetch().then(function(){ return SYNC.now(); }).then(go2,go2); setTimeout(go2,7000);
   }
   $('send').addEventListener('click',function(){ synced(function(){
     var miss=ALL.filter(function(i){ return i.req&&!has(i); });
@@ -1204,7 +1253,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       openM('<h3>Отправляю…</h3><p>Сохраняю остатки в общие данные.</p>');
       HIP.update(function(st){
         if(st.baseline) st.history=(st.history||[]).concat([{baseline:st.baseline,supplies:st.supplies||[],deductions:st.deductions||[],corrections:st.corrections||[]}]).slice(-3);
-        st.baseline=baseline(); st.supplies=[]; st.deductions=[]; st.corrections=[]; st.sales=[]; return st;
+        st.baseline=baseline(); st.supplies=[]; st.deductions=[]; st.corrections=[]; st.sales=[]; HIP.extraFix(st); return st;
       }).then(function(){
         openM('<h3>Готово</h3><p>Остатки отправлены. Остальные увидят их на странице «Остатки» через минуту-две.</p><button class="main" id="m-x">Закрыть</button>'); $('m-x').onclick=closeM;
       }).catch(function(e){
@@ -1371,7 +1420,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   // что оставить, что убрать, что добавить. Старые позиции переносятся как есть (название, единица, «разделение», остатки), обновляется только строка в новом файле
   function planBlank(parsed){
     var old={}, oldG={}, keep=[], add=[], now={};
-    ALL.forEach(function(it){ old[ncode(it.c)]=it; }); BLANK.forEach(function(g){ if(!oldG[g.g]) oldG[g.g]=g; });
+    ALL.forEach(function(it){ if(!it.x) old[ncode(it.c)]=it; }); BLANK.forEach(function(g){ if(!oldG[g.g]) oldG[g.g]=g; });
     var blank=parsed.groups.map(function(pg){
       var og=oldG[pg.g], gs=og?{cat:og.cat,req:og.req}:guessGroup(pg.g,pg.s), g={g:pg.g,cat:gs.cat,s:pg.s,req:gs.req,items:[]};
       pg.items.forEach(function(pi){
@@ -1381,7 +1430,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       });
       return g;
     });
-    var del=ALL.filter(function(it){ return !now[ncode(it.c)]; });
+    var del=ALL.filter(function(it){ return !it.x&&!now[ncode(it.c)]; });
     return {blank:blank,keep:keep,add:add,del:del};
   }
   // Бланк из iiko бывает старым .xls: переводим в .xlsx прямо в телефоне (строки и колонки остаются на тех же местах,
@@ -1557,6 +1606,36 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   });
   rcDraw();
 
+  // свежий список своих позиций: с ключом — прямо из GitHub (сразу), без ключа — с сайта (через минуту-две)
+  function xpFetch(){
+    if(!window.HIP) return Promise.resolve();
+    if(XT.busy) return XT.busy;
+    var t=''; try{ t=localStorage.getItem('hip:token:'+HIP.cfg.repo)||''; }catch(e){}
+    function site(){ return fetch('data/state.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }); }
+    var p=t?fetch('https://api.github.com/repos/'+HIP.cfg.owner+'/'+HIP.cfg.repo+'/contents/data/state.json',{headers:Object.assign({'Accept':'application/vnd.github+json','Authorization':'Bearer '+t},XT.tag?{'If-None-Match':XT.tag}:{}),cache:'no-store'})
+        .then(function(r){ if(r.status===304) return null; if(!r.ok) return site(); var tag=r.headers.get('ETag')||''; return r.json().then(function(j){ if(!j.content) return site(); XT.tag=tag; return JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,''))))); }); }) : site();
+    XT.busy=p.then(function(st){
+      XT.last=Date.now();
+      var a=document.activeElement, keep=a&&a.tagName==='INPUT'&&a.closest&&a.closest('#list'), top=keep?a.getBoundingClientRect().top:0;
+      if(st&&xpApply(st)){ apply(); refresh(); if(keep&&document.contains(a)) window.scrollBy(0,a.getBoundingClientRect().top-top); }
+    }).catch(function(){}).then(function(){ XT.busy=null; });
+    return XT.busy;
+  }
+  function xpGroups(){ return BLANK.filter(function(g){ return g.g!=='ПРОЧЕЕ'; }).map(function(g){ return {g:g.g,cat:g.cat}; }); }
+  if(RO) $('xpWrap').style.display='none';
+  $('xpAdd').addEventListener('click',function(){
+    if(!window.HIP) return;
+    xpFetch().then(function(){
+      HIP.extraDialog({name:$('q').value.trim(),unit:'л',groups:xpGroups(),items:ALL,askSplit:true,onDone:function(code,def,st){
+        XT.at=''; XT.tag=''; xpApply(st); setCat('all'); $('q').value=''; apply(); refresh();
+        var r=rowOf[code]; if(r){ r.scrollIntoView({block:'center'}); var i=r.querySelector('input'); if(i) i.focus({preventScroll:true}); }
+      }});
+    });
+  });
+  setTimeout(xpFetch,500);
+  setInterval(function(){ if(!document.hidden&&Date.now()-XT.last>25000) xpFetch(); },10000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) xpFetch(); });
+
   $('clearAll').addEventListener('click',function(){
     if(!SYNC){ confirmM('Очистить всё?','Все введённые остатки и разбивки будут удалены.','Очистить',function(){ snapshot(); try{ localStorage.removeItem(KEY); }catch(e){} location.reload(); }); return; }
     confirmM('Очистить у всех?','Общая инвента очистится на всех телефонах: все введённые остатки и разбивки. Делай это перед новым пересчётом.','Очистить',function(){
@@ -1667,6 +1746,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       if(all){ ALL.forEach(function(it){ if(it.c!==focusCode()) replaceRow(it.c); else later[it.c]=1; }); svStatus(); if(!rcView.hidden) rcDraw(); }
       Object.keys(codes).forEach(function(c){ var x=all?rowOf[c]:replaceRow(c); if(x&&flash){ x.classList.add('sync-new'); setTimeout(function(){ x.classList.remove('sync-new'); },1800); } });
       apply(); refresh();
+      if(Object.keys(codes).some(function(c){ return !byCode[c]; })){ XT.tag=''; xpFetch(); }
       if(keep&&document.contains(a)){ var r=a.closest('[data-c]'); if(r&&r.hidden){ r.hidden=false; r.parentNode.hidden=false; } window.scrollBy(0,a.getBoundingClientRect().top-top); }
     }
     function put(k,x){

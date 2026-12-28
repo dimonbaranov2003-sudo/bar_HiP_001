@@ -767,6 +767,18 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 @keyframes nvOutR{to{transform:translateX(100%)}}
 @keyframes nvInL{from{transform:translateX(-28%);filter:brightness(.8)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<style id="tea-sync">
+.sync-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--row-line,rgba(128,100,80,.25));border-radius:6px;background:var(--field,transparent);font:500 .8rem/1.35 'Manrope',system-ui,sans-serif;color:var(--muted)}
+.sync-bar i{flex:none;width:8px;height:8px;border-radius:50%;background:#5E9B6B}.sync-bar.wait i{background:#D29B45}.sync-bar.bad i{background:#C2544B}.sync-bar.view i{background:#8A8F98}.sync-bar span{flex:1;min-width:0}
+.sync-bar button{flex:none;border:1px solid var(--row-line,rgba(128,100,80,.3));border-radius:6px;background:var(--surface,transparent);color:var(--accent-ink);font:600 .8rem 'Manrope',system-ui,sans-serif;padding:6px 10px}
+.it-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:2px;font:500 .76rem/1.35 'Manrope',system-ui,sans-serif;color:var(--muted)}
+.it-who:empty{display:none}
+.who-chip{border:1px solid var(--row-line,rgba(128,100,80,.3));border-radius:6px;background:var(--field,transparent);color:var(--ink);font:500 .76rem/1.35 'Manrope',system-ui,sans-serif;padding:4px 8px;text-align:left;-webkit-tap-highlight-color:transparent}
+.who-chip b{font-weight:700;color:var(--accent-ink)}
+.who-sum{font-weight:700;color:var(--ink)}
+.who-fix{color:#B27A2B}
+.item.by-other .v-in:not(.has){border-style:dashed;border-color:var(--accent-ink)}
+</style>
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -807,10 +819,12 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 </nav>
 </header>
 <main id="app">
+<div id="syncBar" class="sync-bar" style="display:none"></div>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
 <p class="inv-prog" id="prog"></p>
 <p class="xa-wrap"><button class="xa-btn" id="addPos" type="button">+ Добавить позицию</button></p>
+<button class="inv-reset" id="clr" type="button" style="display:none">Очистить всё</button>
 </main>
 <div class="inv-dock"><button class="inv-send" id="send" type="button">Собрать бланк</button></div>
 <div class="inv-modal" id="modal" hidden><div class="inv-sheet" id="sheet"></div></div>
@@ -843,8 +857,183 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     return Math.round(sum*1000)/1000; }
   var OPT={ware:1}; // группы, которые считают реже (посуда — раз в месяц): не считаются пропущенными
   function req(p){ return !OPT[p.g]; }
-  function has(id){ return num(S.v[id])!==null; }
+  function has(id){ return total(id)!==null; }
   var list=$('list'), rows=[], secs=[], cat='all';
+
+  // ---------- общая инвента ----------
+  // Каждый вбивает своё (ключ не нужен), записи лежат в Google-таблице рядом с графиком; под позицией видно, кто сколько вбил.
+  var SYK='inv:sy1', DAY=86400000;
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
+  function slug(n){ return String(n||'').toLowerCase().replace(/ё/g,'е').replace(/\|/g,' ').replace(/\s+/g,' ').trim(); }
+  function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
+  var NAME=ls('hip:name')||'';
+  // rows: [код, ключ имени, имя, значение, кто поправил]; P: ещё не отправленное, ключ «код|чей» (чей пустой = своё)
+  var SY={rows:[],P:{},cleared:null,last:0};
+  try{ var sr=ls(SYK); if(sr) SY=Object.assign(SY,JSON.parse(sr)); }catch(e){}
+  if(SY.cleared===null) Object.keys(S.v).forEach(function(id){ if(S.v[id]&&!SY.P[id+'|']) SY.P[id+'|']={x:S.v[id],at:S.ts||Date.now()}; }); // вбитое до общей инвенты
+  Object.keys(SY.P).forEach(function(k){ if(Date.now()-SY.P[k].at>DAY) delete SY.P[k]; });
+  if(SY.last&&Date.now()-SY.last>DAY) SY.rows=[];
+  var IDX={};
+  function index(){ IDX={}; SY.rows.forEach(function(r){ (IDX[r[0]]=IDX[r[0]]||[]).push(r); }); }
+  index();
+  function saveSy(){ ls(SYK,JSON.stringify(SY)); }
+  function others(id){
+    var me=slug(NAME);
+    return (IDX[id]||[]).filter(function(r){ return r[1]!==me; }).map(function(r){
+      var q=SY.P[id+'|'+r[1]]; return {who:r[1],n:r[2],x:q?q.x:r[3],e:q?NAME:r[4]}; }).filter(function(o){ return o.x; });
+  }
+  function total(id){
+    var sum=0, any=false, m=num(S.v[id]);
+    if(m!==null){ sum=m; any=true; }
+    others(id).forEach(function(o){ var v=num(o.x); if(v!==null){ sum+=v; any=true; } });
+    return any?Math.round(sum*1000)/1000:null;
+  }
+  function spaced(x){ return String(x).replace(/\s+/g,'').replace(/(.)([+\-])/g,'$1 $2 '); }
+  function paint(r){
+    var p=r.p, o=others(p.id), mine=S.v[p.id]||'', vi=r.vi;
+    if(document.activeElement!==vi&&vi.value!==mine) vi.value=mine;
+    vi.classList.toggle('has',num(vi.value)!==null); vi.placeholder=o.length?'+ ещё':p.u; r.row.classList.toggle('by-other',o.length>0);
+    r.showSum();
+    var fixed=''; (IDX[p.id]||[]).forEach(function(x){ if(x[1]===slug(NAME)&&x[4]&&!SY.P[p.id+'|']) fixed=x[4]; });
+    var sig=JSON.stringify([o,fixed,total(p.id)]); if(r.sig===sig) return; r.sig=sig;
+    r.who.textContent='';
+    o.forEach(function(e){
+      var b=document.createElement('button'); b.type='button'; b.className='who-chip';
+      var n=document.createElement('b'); n.textContent=e.n; b.appendChild(n); b.appendChild(document.createTextNode(' '+spaced(e.x)+(e.e?' · поправил(а) '+e.e:'')));
+      b.addEventListener('click',function(){ editDlg(p,e); }); r.who.appendChild(b);
+    });
+    if(o.length&&(o.length>1||num(mine)!==null)&&total(p.id)!==null){ var t=document.createElement('span'); t.className='who-sum'; t.textContent='всего '+total(p.id)+' '+p.u; r.who.appendChild(t); }
+    if(fixed){ var f=document.createElement('span'); f.className='who-fix'; f.textContent='твою запись поправил(а) '+fixed; r.who.appendChild(f); }
+  }
+  function paintAll(){ rows.forEach(paint); refresh(); }
+  function editDlg(p,e){
+    if(!NAME){ askName(function(){ paintAll(); }); return; }
+    var d=HIP.dialog('<h3>'+esc(p.n)+'</h3><p>Запись: '+esc(e.n)+'. Если это ошибка или двойной подсчёт, поправь или убери.</p><input id="ev" type="text" inputmode="text" autocomplete="off" value="'+esc(e.x)+'"/><p class="err" id="ee"></p><button class="main" id="es">Сохранить</button><button id="ed">Убрать запись</button><button id="ex">Отмена</button>');
+    var el=d.el, inp=el.querySelector('#ev');
+    function put(x){ SY.P[p.id+'|'+e.who]={x:x,at:Date.now()}; saveSy(); paintAll(); d.close(); plan(100); }
+    el.querySelector('#es').onclick=function(){ var x=inp.value.trim(); if(num(x)===null){ el.querySelector('#ee').textContent='Впиши число или сумму, например 200+300.'; return; } put(x); };
+    el.querySelector('#ed').onclick=function(){ put(''); };
+    el.querySelector('#ex').onclick=d.close;
+  }
+  var asked=false, again=false;
+  function askName(done,skip){
+    asked=true;
+    var def=NAME||ls('hip:shift:author')||ls('hip:kitchen:who')||'';
+    var d=HIP.dialog('<h3>Кто считает?</h3><p>Имя будет видно всем рядом с тем, что ты вбиваешь. Если телефон общий, меняй имя перед подсчётом.</p><input id="nm" type="text" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Например, Аня" value="'+esc(def)+'"/><p class="err" id="ne"></p><button class="main" id="ns">Сохранить</button><button id="nx">Пока только посмотрю</button>');
+    var el=d.el;
+    el.querySelector('#nx').onclick=function(){ d.close(); if(skip) skip(); };
+    el.querySelector('#ns').onclick=function(){
+      var v=el.querySelector('#nm').value.replace(/[|\u0000-\u001f]/g,' ').replace(/^[\s=+\-@]+/,'').replace(/\s+/g,' ').trim();
+      if(!v){ el.querySelector('#ne').textContent='Впиши имя.'; return; }
+      d.close(); setName(v); if(done) done();
+    };
+  }
+  function setName(v){
+    var was=NAME; NAME=v; ls('hip:name',v);
+    if(slug(was)!==slug(v)){
+      if(was){ S.v={}; Object.keys(SY.P).forEach(function(k){ if(/\|$/.test(k)) delete SY.P[k]; }); } // другой человек: чужое остаётся под прежним именем
+      SY.rows.forEach(function(r){ if(r[1]===slug(v)&&!SY.P[r[0]+'|']) S.v[r[0]]=r[3]; });
+      save(); saveSy();
+    }
+    rows.forEach(function(r){ r.sig=null; }); paintAll(); status(); plan(100);
+  }
+  // ---- обмен с таблицей ----
+  var ON=null, busy=null, timer=0, err=false, touched=Date.now(), notice='', urlP=null;
+  function sheetUrl(){
+    if(!urlP) urlP=HIP.sheet.url().then(function(u){ if(!HIP.sheet.valid(u)) urlP=null; return u; });
+    var c=HIP.sheet.cachedUrl(); return HIP.sheet.valid(c)?Promise.resolve(c):urlP;
+  }
+  function typed(id,x){ SY.P[id+'|']={x:x,at:Date.now()}; saveSy(); touched=Date.now(); notice=''; status(); plan(1200); }
+  function pending(){ return Object.keys(SY.P).length>0; }
+  function stale(){ return ON===true&&(err||(!!NAME&&pending())); }
+  function plan(ms){ clearTimeout(timer); if(document.hidden) return; timer=setTimeout(sync,ms); }
+  function next(){
+    if(ON===false) return plan(60000);
+    plan(err?8000:(NAME&&pending())?1200:(Date.now()-touched>600000?30000:6000));
+  }
+  function sync(){
+    if(busy) return busy;
+    if(!window.HIP||!HIP.sheet) return Promise.resolve();
+    var sent={}, send=false;
+    busy=sheetUrl().then(function(u){
+      if(!HIP.sheet.valid(u)) throw new Error('nourl');
+      var keys=NAME?Object.keys(SY.P):[];
+      if(!keys.length) return HIP.sheet.get(u,{action:'inv'});
+      var now=Date.now(), names={}; POS.forEach(function(p){ names[p.id]=p.n; });
+      var items=keys.map(function(k){ var i=k.indexOf('|'), id=k.slice(0,i); sent[k]=SY.P[k].at; return {id:id,who:k.slice(i+1),pos:names[id]||'',x:SY.P[k].x,age:now-SY.P[k].at}; });
+      send=true; return HIP.sheet.post(u,{action:'invSet',name:NAME,items:items});
+    }).then(function(j){
+      if(!j.inv){ ON=false; return; }
+      if(send) Object.keys(sent).forEach(function(k){ if(SY.P[k]&&SY.P[k].at===sent[k]) delete SY.P[k]; });
+      take(j);
+    }).catch(function(e){
+      if(/Неизвестное действие|nourl/.test(e&&e.message)) ON=false; else err=true;
+    }).then(function(){ busy=null; status(); next(); });
+    return busy;
+  }
+  function take(j){
+    var first=ON!==true, was=SY.cleared; ON=true; err=false;
+    SY.rows=j.rows||[]; SY.cleared=j.cleared||0; SY.last=j.last||0; index();
+    if(j.cleared){ var since=j.now-j.cleared; Object.keys(SY.P).forEach(function(k){ if(Date.now()-SY.P[k].at>since+2000) delete SY.P[k]; }); }
+    var me=slug(NAME), mine={}, all={};
+    SY.rows.forEach(function(r){ if(r[1]===me){ mine[r[0]]=r[3]; all[r[0]]=1; } });
+    Object.keys(S.v).forEach(function(id){ all[id]=1; });
+    Object.keys(all).forEach(function(id){ if(SY.P[id+'|']) return; if(mine[id]) S.v[id]=mine[id]; else delete S.v[id]; });
+    if(was!==null&&was!==SY.cleared&&SY.cleared) notice='Инвенту начали заново'+(j.clearedBy?' ('+j.clearedBy+')':'')+'.';
+    save(); saveSy();
+    if(was!==null&&was!==SY.cleared&&SY.cleared&&document.activeElement&&document.activeElement.classList.contains('inv-in')) document.activeElement.blur(); // чтобы в поле не осталось старое число
+    paintAll();
+    if(cat==='empty') apply();
+    if(first&&!NAME&&!asked) askName();
+  }
+  function status(){
+    var bar=$('syncBar'), cls='', text='', btn='', fn=null;
+    $('clr').style.display=ON===true?'':'none';
+    if(ON===false){ cls='view'; text='Общая инвента ещё не включена: остатки видны только на этом телефоне.'; }
+    else if(err){ cls='bad'; text=pending()?'Нет связи. Вбитое сохранено на телефоне и отправится само.':'Нет связи, чужие записи могли устареть.'; if(!NAME){ btn='Вписать имя'; fn=function(){ askName(); }; } }
+    else if(ON===null){ cls='wait'; text='Подключаю общую инвенту…'; }
+    else if(!NAME){ cls='wait'; text=pending()?'Без имени остальные не увидят твои остатки.':'Впиши имя, чтобы считать вместе.'; btn='Вписать имя'; fn=function(){ askName(); }; }
+    else{ cls=pending()?'wait':''; text=(notice?notice+' ':'')+(pending()?'Отправляю… ':'Общая инвента. ')+'Ты: '+NAME; btn='Сменить'; fn=function(){ askName(); }; }
+    var key=cls+'|'+text+'|'+btn; if(bar.__k===key) return; bar.__k=key;
+    bar.style.display=''; bar.className='sync-bar '+cls; bar.textContent='';
+    bar.appendChild(document.createElement('i'));
+    var sp=document.createElement('span'); sp.textContent=text; bar.appendChild(sp);
+    if(btn){ var b=document.createElement('button'); b.type='button'; b.textContent=btn; b.onclick=fn; bar.appendChild(b); }
+  }
+  // перед сборкой бланка отправляем своё и забираем чужое (не дольше 9 секунд)
+  function synced(fn){
+    if(ON===false){ fn(); return; }
+    var go1=function(){
+      openM('<h3>Сверяю остатки…</h3><p>Забираю то, что вбили остальные.</p>');
+      var done=false; function end(){ if(done) return; done=true; fn(); }
+      setTimeout(function(){ if(!done) err=true; end(); },9000);
+      var cur=busy||Promise.resolve(); cur.then(function(){ return sync(); }).then(end,end);
+    };
+    if(!NAME&&pending()) askName(go1,go1); else go1();
+  }
+  function clearDlg(){
+    var d=HIP.dialog('<h3>Начать инвенту заново?</h3><p>Остатки сотрутся <b>у всех</b>, кто сейчас считает. Копия останется в Google-таблице на листе «Чайная инвента (прошлая)».</p><p class="err" id="ce"></p><button class="main" id="cn">Отмена</button><button id="cy">Да, стереть у всех</button>');
+    var el=d.el;
+    el.querySelector('#cn').onclick=d.close;
+    el.querySelector('#cy').onclick=function(){
+      var b=this; b.disabled=true; el.querySelector('#ce').textContent='Стираю…';
+      (busy||Promise.resolve()).then(function(){ return sheetUrl(); }).then(function(u){ return HIP.sheet.post(u,{action:'invClear',name:NAME}); })
+        .then(function(j){ SY.P={}; S.v={}; S.bd={}; S.gross={}; SY.cleared=j.cleared; take(j); status(); d.close(); })
+        .catch(function(){ b.disabled=false; el.querySelector('#ce').textContent='Не получилось: нужен интернет.'; });
+    };
+  }
+  function syncStart(){
+    $('clr').addEventListener('click',clearDlg);
+    status(); sync();
+    document.addEventListener('visibilitychange',function(){ if(document.hidden) clearTimeout(timer); else{ touched=Date.now(); sync(); } });
+    window.addEventListener('online',function(){ sync(); });
+    ['touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ touched=Date.now(); },{passive:true}); });
+    list.addEventListener('focusout',function(){ setTimeout(function(){
+      paintAll();
+      var a=document.activeElement; if(a&&a.classList&&a.classList.contains('inv-in')) return;
+      if(!NAME&&!again&&ON===true&&pending()&&!document.querySelector('.hip-ov')){ again=true; askName(); } // закрыл клавиатуру, а имени так и нет
+    },120); });
+  }
   function renderList(){
   list.innerHTML=''; rows=[]; secs=[];
   GROUPS.forEach(function(g){
@@ -856,12 +1045,12 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
         '<div class="inv-fields"><div class="inv-fld"><input class="inv-in v-in" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="'+p.u+'" autocomplete="off"/></div>'+
         (p.d?'<div class="inv-fld inv-bd"><input class="inv-in bd-in" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="бой" autocomplete="off"/></div>':'')+'</div>';
       row.querySelector('.it-name').textContent=p.n;
-      var vi=row.querySelector('.v-in'), sm=row.querySelector('.it-expr'); vi.value=S.v[p.id]||''; vi.classList.toggle('has',has(p.id));
+      var vi=row.querySelector('.v-in'), sm=row.querySelector('.it-expr'), who=document.createElement('div'); who.className='it-who'; row.querySelector('.it-main').appendChild(who); vi.value=S.v[p.id]||'';
       function showSum(){ var raw=(vi.value||'').replace(/\s+/g,''), t=num(raw); sm.textContent=(/.[+\-]/.test(raw)&&t!==null)?raw.replace(/([+\-])/g,' $1 ')+' = '+t:''; }
-      showSum();
-      vi.addEventListener('input',function(){ S.v[p.id]=vi.value; vi.classList.toggle('has',has(p.id)); showSum(); save(); refresh(); });
+      var R={p:p,row:row,sec:sec,vi:vi,who:who,showSum:showSum};
+      vi.addEventListener('input',function(){ S.v[p.id]=vi.value; save(); typed(p.id,vi.value); paint(R); refresh(); });
       var bi=row.querySelector('.bd-in'); if(bi){ bi.value=S.bd[p.id]||''; bi.classList.toggle('has',num(bi.value)!==null); bi.addEventListener('input',function(){ S.bd[p.id]=bi.value; bi.classList.toggle('has',num(bi.value)!==null); save(); }); }
-      sec.appendChild(row); rows.push({p:p,row:row,sec:sec});
+      sec.appendChild(row); rows.push(R); paint(R);
     });
     list.appendChild(sec); secs.push(sec);
   });
@@ -909,9 +1098,16 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   // ---------- добавление позиций в бланк (админ): общий файл data/tea-extra.json ----------
   function xsync(){
     if(!window.HIP) return;
-    HIP.read(XP).then(function(d){ var a=JSON.stringify(XI); setExtra(d); if(JSON.stringify(XI)!==a) renderList(); }).catch(function(){});
+    HIP.read(XP).then(function(d){
+      var a=document.activeElement; if(a&&a.classList&&a.classList.contains('inv-in')){ xWait=true; return; } // не дёргаем список под пальцами
+      xWait=false; var was=JSON.stringify(XI); setExtra(d); if(JSON.stringify(XI)!==was){ var y=window.scrollY; renderList(); window.scrollTo(0,y); }
+    }).catch(function(){});
   }
+  var xWait=false;
   xsync();
+  setInterval(function(){ if(!document.hidden) xsync(); },30000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) xsync(); });
+  list.addEventListener('focusout',function(){ if(xWait) setTimeout(xsync,400); });
   var GT={}; GROUPS.forEach(function(g){ GT[g.k]=g.t; });
   function addDlg(){
     if(!window.HIP){ return; }
@@ -966,7 +1162,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function tsv(){
     var out=['Инвента ХиП, '+ruDate,''];
     GROUPS.forEach(function(g){ out.push('['+g.t+']'); POS.filter(function(p){return p.g===g.k;}).forEach(function(p){
-      var l=p.n+'\t'+(num(S.v[p.id])!==null?num(S.v[p.id]):''); if(p.d&&S.monthly) l+='\t'+(num(S.bd[p.id])!==null?num(S.bd[p.id]):''); out.push(l); }); out.push(''); });
+      var l=p.n+'\t'+(has(p.id)?total(p.id):''); if(p.d&&S.monthly) l+='\t'+(num(S.bd[p.id])!==null?num(S.bd[p.id]):''); out.push(l); }); out.push(''); });
     return out.join('\n');
   }
   function copyText(t,btn){
@@ -982,11 +1178,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     // чай
     var r=43; ex.filter(function(p){return p.g==='tea';}).forEach(function(p){
       ['A','B','C'].forEach(function(col){ cp(w.getCell(col+'41'),w.getCell(col+r)); });
-      w.getCell('A'+r).value=p.n; var v=num(S.v[p.id]); if(v!==null) w.getCell('B'+r).value=v; p.c='B'+r; last.t=r; r++; });
+      w.getCell('A'+r).value=p.n; var v=total(p.id); if(v!==null) w.getCell('B'+r).value=v; p.c='B'+r; last.t=r; r++; });
     if(last.t) ['A','B','C'].forEach(function(col){ closeBorder(w.getCell(col+last.t)); });
     // правая часть: сначала посуда, затем бакалея/сиропы/специи с подзаголовками
     var q=45, any=false;
-    function put(p){ ['D','E','F'].forEach(function(col){ cp(w.getCell(col+'43'),w.getCell(col+q)); }); w.getCell('D'+q).value=p.n; var v=num(S.v[p.id]); if(v!==null) w.getCell('E'+q).value=v; p.c='E'+q; any=true; q++; }
+    function put(p){ ['D','E','F'].forEach(function(col){ cp(w.getCell(col+'43'),w.getCell(col+q)); }); w.getCell('D'+q).value=p.n; var v=total(p.id); if(v!==null) w.getCell('E'+q).value=v; p.c='E'+q; any=true; q++; }
     ex.filter(function(p){return p.g==='ware';}).forEach(put);
     ['gro','syr','spi'].forEach(function(g){ var a=ex.filter(function(p){return p.g===g;}); if(!a.length) return;
       ['D','E','F'].forEach(function(col){ cp(w.getCell(col+'43'),w.getCell(col+q)); }); var h=w.getCell('D'+q); h.value=GT[g]+' (новое):'; h.font=Object.assign({},h.font||{},{bold:true}); q++; a.forEach(put); });
@@ -996,13 +1192,13 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     await loadLib(); var buf=await loadTpl(); var wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
     var ws=[wb.getWorksheet('Чаи, посуда, бакалея')||wb.worksheets[0], wb.getWorksheet('Инвентарь')||wb.worksheets[1]];
     placeExtra(ws[0]);
-    POS.forEach(function(p){ var v=num(S.v[p.id]); if(v!==null) ws[p.s].getCell(p.c).value=v; if(p.d&&S.monthly){ var b=num(S.bd[p.id]); if(b!==null) ws[p.s].getCell(p.d).value=b; } });
+    POS.forEach(function(p){ var v=total(p.id); if(v!==null) ws[p.s].getCell(p.c).value=v; if(p.d&&S.monthly){ var b=num(S.bd[p.id]); if(b!==null) ws[p.s].getCell(p.d).value=b; } });
     var extra=wb.getWorksheet('Инвентарь'); if(extra) wb.removeWorksheet(extra.id);
     var out=await wb.xlsx.writeBuffer(); return new File([out],'Инвента_ХиП_'+isoDate+'.xlsx',{type:MIME});
   }
   function ready(){
     var canShare=(typeof navigator.share==='function');
-    openM('<h3>Бланк готов</h3><p>'+file.name+'</p>'+(canShare?'<button class="main" id="m-share">Поделиться / сохранить в Файлы</button>':'')+'<button class="'+(canShare?'':'main')+'" id="m-dl">Открыть бланк</button><button id="m-copy">Скопировать остатки таблицей</button><p class="hint" id="m-hint">Если бланк открылся просмотром: значок «Поделиться» внизу браузера → «Сохранить в Файлы».</p><button id="m-x">Закрыть</button>');
+    openM('<h3>Бланк готов</h3><p>'+file.name+'</p>'+(stale()?'<p><b>Нет связи с таблицей:</b> в бланке только то, что уже есть на этом телефоне.</p>':'')+(canShare?'<button class="main" id="m-share">Поделиться / сохранить в Файлы</button>':'')+'<button class="'+(canShare?'':'main')+'" id="m-dl">Открыть бланк</button><button id="m-copy">Скопировать остатки таблицей</button><p class="hint" id="m-hint">Если бланк открылся просмотром: значок «Поделиться» внизу браузера → «Сохранить в Файлы».</p><button id="m-x">Закрыть</button>');
     if(canShare) $('m-share').onclick=function(){
       function fail(e){ if(e&&e.name==='AbortError') return; $('m-hint').textContent='Браузер не дал поделиться файлом. Нажми «Открыть бланк», затем значок «Поделиться» внизу браузера → «Сохранить в Файлы».'; }
       try{ navigator.share({files:[file]}).catch(fail); }catch(e){ fail(e); }
@@ -1016,13 +1212,16 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       openM('<h3>Не получилось собрать файл</h3><p>Нужен интернет для сборки. Остатки можно скопировать таблицей и вставить в бланк вручную.</p><button class="main" id="m-copy">Скопировать остатки таблицей</button><button id="m-retry">Попробовать ещё раз</button><button id="m-x">Закрыть</button>');
       $('m-copy').onclick=function(){ copyText(tsv(),this); }; $('m-retry').onclick=go; $('m-x').onclick=closeM; });
   }
-  $('send').addEventListener('click',function(){
+  $('send').addEventListener('click',function(){ synced(ask); });
+  function ask(){
+    closeM();
     var miss=POS.filter(function(p){return req(p)&&!has(p.id);}).length;
     if(!miss){ go(); return; }
     openM('<h3>Не все остатки заполнены</h3><p>Пустых позиций: '+miss+' (посуда не в счёт). В файле они останутся пустыми.</p><button class="main" id="m-show">К первой пустой</button><button id="m-go">Всё равно собрать</button><button id="m-x">Отмена</button>');
     $('m-show').onclick=function(){ closeM(); cat='all'; $('q').value=''; pills.forEach(function(x){ x.classList.toggle('on',x.getAttribute('data-cat')==='all'); }); apply(); var e=rows.filter(function(r){ return req(r.p)&&!has(r.p.id); })[0]; if(e){ try{ e.row.scrollIntoView({block:'center',behavior:'smooth'}); }catch(x){ e.row.scrollIntoView(); } } };
     $('m-go').onclick=go; $('m-x').onclick=closeM;
-  });
+  }
+  syncStart();
 })();
 </script>
 <script>

@@ -970,6 +970,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 @keyframes nvOutR{to{transform:translateX(100%)}}
 @keyframes nvInL{from{transform:translateX(-28%);filter:brightness(.8)}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}</style>
+<style id="xp-css">
+.xa-wrap{justify-content:center;margin:10px 0 4px}
+.xa-btn{height:34px;padding:0 14px;border:1px solid var(--row-line,rgba(128,100,80,.3));border-radius:6px;background:var(--field,transparent);color:var(--accent-ink,var(--accent));font:600 .78rem 'Manrope',system-ui,sans-serif;box-shadow:none}
+.sp-link.xp-link{display:block;margin:10px 2px;padding:4px 0;text-align:left}
+</style>
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
@@ -1023,6 +1028,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
 <div class="an-bar" id="anBar"><p id="anTxt"></p><div class="an-b"><button type="button" id="anRun">Пересчитать нормы</button><button type="button" id="anSet">Настроить</button></div></div>
 <div id="list"></div>
 <p class="empty" id="empty" hidden>Ничего не найдено</p>
+<p class="xa-wrap adm-only"><button class="xa-btn" id="xpAdd" type="button">+ Добавить позицию</button></p>
 </main>
 <div class="inv-dock"><span class="inv-prog" id="prog"></span><button class="inv-send" id="send" type="button">Список заказа</button></div>
 <div class="inv-modal" id="modal" hidden><div class="inv-sheet" id="sheet"></div></div>
@@ -1072,8 +1078,10 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   // Если в инвенте нет разделения по вкусам, вкус из ТТК («Пюре Монин · Пюре Манго») списывается и приходуется на общую позицию.
   // Сами ссылки (в ТТК, блюдах, накладных) не меняются: появится разделение в инвенте — снова пойдут по вкусам.
   function rk(k,s){
-    if(typeof k!=='string') return k; var i=k.indexOf('::'); if(i<0) return k;
-    var src=s||st, it=src&&src.baseline&&src.baseline.items, x=it&&it[k.slice(0,i)];
+    if(typeof k!=='string') return k; var src=s||st, al=src&&src.alias, i=k.indexOf('::');
+    if(al){ var h=i<0?k:k.slice(0,i); if(al[h]){ k=al[h]+(i<0?'':k.slice(i)); i=k.indexOf('::'); } }   // своя позиция объединилась с позицией из бланка
+    if(i<0) return k;
+    var it=src&&src.baseline&&src.baseline.items, x=it&&it[k.slice(0,i)];
     return (x&&!(x.sub&&x.sub.length))?k.slice(0,i):k;
   }
   // ---------- расчёт остатка: инвента + поставки − списания + ручные правки ----------
@@ -1091,7 +1099,8 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   }
   function hid(key){ return !!(st.hidden&&st.hidden[key]); }
   function buildEntries(){
-    entries=[]; var it=(st.baseline&&st.baseline.items)||{};
+    entries=[]; var it=Object.assign({},(st.baseline&&st.baseline.items)||{}), ex=st.extra||{};
+    Object.keys(ex).forEach(function(c){ if(!it[c]) it[c]={n:ex[c].n,u:ex[c].u,g:ex[c].g,cat:ex[c].cat,o:1e6,q:0}; });
     Object.keys(it).map(function(c){ return [c,it[c]]; }).sort(function(a,b){ return (a[1].o||0)-(b[1].o||0); }).forEach(function(p){
       var c=p[0], x=p[1], e={key:c,n:x.n,u:x.u,g:x.g,cat:x.cat,base:x.q,subs:null};
       if(x.sub&&x.sub.length) e.subs=x.sub.map(function(s2){ return {key:c+'::'+s2.n,n:s2.n,base:s2.q}; });
@@ -1121,7 +1130,8 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var r={e:e,subs:[]};
     if(!e.subs){
       var c=cur(e.key,e.base), s=stat(e.key,c);
-      var row=el('div','item '+stClass(s.s)); var main=el('div','it-main'); main.appendChild(el('span','it-name',e.n));
+      var row=el('div','item '+stClass(s.s)); row.setAttribute('data-k',e.key); var main=el('div','it-main'); main.appendChild(el('span','it-name',e.n));
+      if(mode==='edit'&&st.extra&&st.extra[e.key]) main.appendChild(el('span','norm-note','добавлена вручную'));
       if(mode==='edit'){ var note=normNote(s.n); if(note) main.appendChild(el('span','norm-note',note)); }
       var q=el('div','qv'); q.appendChild(el('b','',fmt(c))); q.appendChild(el('span','u',e.u)); row.appendChild(main); row.appendChild(q);
       row.addEventListener('click',function(){ if(mode==='edit') editDialog(e.key,e.n,e.u,c,false); });
@@ -1290,6 +1300,14 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       var ab=document.createElement('button'); ab.type='button'; ab.textContent='Вернуть авто-норму'; E.querySelector('#e-hide').parentNode.insertBefore(ab,E.querySelector('#e-hide'));
       ab.onclick=function(){ run(function(s){ if(s.norms) delete s.norms[key]; anApply(s); return s; }); };
     }
+    if(st.extra&&st.extra[key]){
+      var xd=document.createElement('button'); xd.type='button'; xd.id='e-del'; xd.textContent='Удалить добавленную позицию'; E.querySelector('#e-hide').parentNode.insertBefore(xd,E.querySelector('#e-x'));
+      xd.onclick=function(){
+        if(xd.getAttribute('data-sure')!=='1'){ xd.setAttribute('data-sure','1'); xd.textContent='Точно удалить? Нажми ещё раз'; return; }
+        err.className='cur'; err.textContent='Удаляю…';
+        HIP.extraDel(key).then(function(res){ st=res; render(); d.close(); }).catch(function(ex){ err.className='err'; err.textContent=ex.message||'Не получилось удалить.'; });
+      };
+    }
     E.querySelector('#e-hide').onclick=function(){ run(function(s){ s.hidden=s.hidden||{}; if(isH) delete s.hidden[key]; else s.hidden[key]=1; return s; }); };
     var sv=E.querySelector('#e-save');
     if(sv) sv.onclick=function(){
@@ -1364,7 +1382,33 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       b.addEventListener('click',function(){ choose(o); }); spRes.appendChild(b);
     });
     if(!n) spRes.appendChild(el('p','sp-hint','Ничего не найдено.'));
+    var typed=spQ.value.trim();
+    spRes.appendChild(xpLink('+ Нет такой — создать позицию',function(){ xpOpen({name:typed,unit:'л',askQty:false,done:function(code){
+      var o=spOptions().filter(function(x){ return x.key===code; })[0]; if(o){ spQ.value=''; choose(o); } }}); }));
   }
+  function xpOpen(o){
+    if(!st||!st.baseline){ spShowMsg('Сначала отправь остатки из инвенты бара.',true); return; }
+    var seen={}, groups=[]; entries.forEach(function(e){ if(!seen[e.g]){ seen[e.g]=1; groups.push({g:e.g,cat:e.cat}); } });
+    var d=HIP.extraDialog({name:o.name,unit:o.unit,group:o.group,askQty:o.askQty,askSplit:true,groups:groups,items:entries,
+      onDone:function(code,def,res){ st=res; render(); if(o.done) o.done(code); }});
+    if(d) rootEl.appendChild(d.el.parentNode);   // поверх экрана «Поставка»
+  }
+  $('xpAdd').addEventListener('click',function(){ xpOpen({name:'',unit:'л',askQty:true,done:function(code){
+    setCat('all'); $('q').value=''; apply(); var r=list.querySelector('[data-k="'+code+'"]'); if(r) r.scrollIntoView({block:'center'}); }}); });
+  // из накладной: название поставщика без хвоста «креп., сах., емк.», единица по тому, что видно в строке
+  function xpFromRow(r){
+    var name=String(r.name||'').replace(/\b\d{19}\b/g,'').replace(/,\s*(креп\.|сах\.|емк\.).*$/i,'').replace(/,\s*(бут|шт|упак|уп|кг|л|пак|бан|кор)\.?\s*(\([^)]*\))?\s*$/i,'').replace(/\s+/g,' ').trim();
+    var b=ivBase(r.unit), unit='шт';
+    if(/^кг/i.test(b)||/\d\s*(кг|гр?)(?![а-яa-z])/i.test(r.name)) unit='кг';
+    else if(/^(л|дал|литр)/i.test(b)||ivKeg(r)||ivUnitL(r)||asAlco(r)) unit='л';
+    var like=ivNameSug(r.name).concat(ivSuggest(r.name))[0];
+    xpOpen({name:name,unit:unit,group:like&&like.g,askQty:false,done:function(code){
+      ivBuildOpts(); r.skip=false; r.auto=false; r.byName=false; r.nsv=null; ivSetKey(r,code);
+      if(r.el&&r.el.parentNode){ var n=ivCard(r); r.el.parentNode.replaceChild(n,r.el); r.el=n; ivFoot(); }
+    }});
+  }
+  function xpLink(text,fn){ var b=el('button','sp-link xp-link',text); b.type='button'; b.addEventListener('click',fn); return b; }
+
   function choose(o){
     pick=o; pcustom=false; pqty=''; pvol=null;
     if(liters(o)){ var m=parseFloat(lsg('hip:vol:'+o.key)); if(m>0){ pvol=m; pcustom=VOLS.indexOf(m)<0; } }
@@ -1444,7 +1488,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     if(saving||!draft.length) return;
     if(!HIP.isAdmin()){ spShowMsg('Нужен админ-режим: вернись назад, нажми на подпись d.b wish и войди по ключу.',true); return; }
     saving=true; spSave.disabled=true; spSave.textContent='Сохраняю…'; spShowMsg('');
-    var now=new Date().toISOString(), rows=draft.map(function(x,i){ var r={id:'s'+Date.now().toString(36)+i,t:now,k:x.key,n:x.name,q:x.q}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.doc){ r.doc=x.doc; r.dn=x.dn; r.fq=x.fq; if(x.cm) r.cm=x.cm; } return r; }), smap={};
+    var now=new Date().toISOString(), rows=draft.map(function(x,i){ var r={id:'s'+Date.now().toString(36)+i,t:now,k:x.key,n:x.name,q:x.q}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.doc){ r.doc=x.doc; r.dn=x.dn; r.fq=x.fq; if(x.cm) r.cm=x.cm; if(x.fp) r.fp=x.fp; } return r; }), smap={};
     draft.forEach(function(x){ if(x.map&&x.map.ut){ var m0=supRaw()[x.map.ut], mk=(m0&&m0.k&&m0.k!==x.map.k&&rk(m0.k)===x.map.k)?m0.k:x.map.k; smap[x.map.ut]={k:mk,m:x.map.m,n:x.map.n}; if(x.map.u) smap[x.map.ut].u=x.map.u; } });
     HIP.update(function(s){ s.supplies=(s.supplies||[]).concat(rows); if(Object.keys(smap).length) s.supMap=Object.assign({},s.supMap||{},smap); return s; }).then(function(res){
       st=res; draft=[]; saving=false; spSave.disabled=false; render(); renderDraft(); renderLog(); spShowMsg('Поставка сохранена, остатки обновлены.'); SPSC.scrollTop=0;
@@ -1634,7 +1678,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var ids=parsed.twinIds||[parsed.id], has=function(x){ return ids.indexOf(x.doc)>-1; };
     var dupe=((st&&st.supplies)||[]).some(has)||draft.some(has);
     var sameNum=!dupe&&(((st&&st.supplies)||[]).some(function(x){ return x.doc&&dxNumKey(x.doc)===dxNumKey(parsed.num); }));
-    IV={meta:parsed,dupe:dupe,sameNum:sameNum,rows:ivMkRows(parsed)};
+    IV={meta:parsed,dupe:dupe,sameNum:sameNum,twin:(dupe||sameNum)?null:dxTwin(parsed,ids),rows:ivMkRows(parsed)};
     if(parsed.dx){ IV.fromList=true; IV.rows=IV.rows.map(function(r,i){ return {r:r,i:i}; }).sort(function(a,b){ return (a.r.auto?1:0)-(b.r.auto?1:0)||a.i-b.i; }).map(function(x){ return x.r; }); }
     $('sp').classList.add('iv-on'); ivRender(); SPSC.scrollTop=0;
   }
@@ -1655,6 +1699,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     ivBox.appendChild(info);
     if(IV.dupe) ivBox.appendChild(el('p','sl-warn','Эта накладная уже внесена в остатки. Если добавить ещё раз, остаток задвоится.'));
     else if(IV.sameNum) ivBox.appendChild(el('p','sl-warn','Накладная с этим номером уже вносилась, но в другой версии. Проверь, что не задваиваешь.'));
+    else if(IV.twin) ivBox.appendChild(el('p','sl-warn','Похоже, эта поставка уже внесена под № '+IV.twin+': тот же поставщик, дата и количества. Проверь, что не задваиваешь.'));
     if(m.dx){ var na=IV.rows.filter(function(r){ return r.auto; }).length; ivBox.appendChild(el('p','sp-hint','Из DocsInBox: количества — «принято» из приёмки, цены не используются.'+(na?' Позиции без совпадения в остатках ('+na+') пропущены, их можно вернуть кнопкой «Вернуть».':''))); }
     if(m.shot) ivBox.appendChild(el('p','sp-hint','Прочитано со скрина: проверь названия и количества, распознавание бывает неточным. Цены не нужны, их не читаю.'));
     if(m.pending) ivBox.appendChild(el('p','sp-hint','В Докс она ещё не принята: «принято» заполнено так же, как по документу. Поправь там, где пришло иначе.'));
@@ -1674,7 +1719,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     if(r.byName&&r.key&&ivMap[r.key]&&!r.skip) c.appendChild(el('div','iv-s iv-nm','Нашёл по названию — этот код у тебя ещё не встречался. Проверь и добавь, запомню и код.'));
     function redraw(){ var n=ivCard(r); r.el.parentNode.replaceChild(n,r.el); r.el=n; ivFoot(); }
     var sk=el('button','sp-link',r.skip?'Вернуть':'Не вносить'); sk.type='button'; sk.addEventListener('click',function(){ r.skip=!r.skip; redraw(); });
-    if(r.skip){ var mm=el('div','iv-m'); mm.appendChild(el('span','','Не вносится')); mm.appendChild(sk); c.appendChild(mm); return c; }
+    if(r.skip){ var mm=el('div','iv-m'); mm.appendChild(el('span','','Не вносится')); mm.appendChild(sk); c.appendChild(mm); if(!o) c.appendChild(xpLink('+ Создать позицию в остатках',function(){ xpFromRow(r); })); return c; }
     if(!o){
       if(r.sug.length){
         c.appendChild(el('div','iv-lbl','Похоже на (выбери, запомню для этого кода):')); var ch=el('div','iv-chips');
@@ -1689,6 +1734,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
           var b=el('button','sp-row'); b.type='button'; b.appendChild(el('span','sp-n',x.name)); b.appendChild(el('span','sp-g',x.g+' · '+x.u)); b.addEventListener('click',function(){ r.byName=false; ivSetKey(r,x.key); redraw(); }); res.appendChild(b); });
         if(!n) res.appendChild(el('p','sp-hint','Ничего не найдено.'));
       });
+      c.appendChild(xpLink('+ Нет такой — создать позицию',function(){ xpFromRow(r); }));
       var mm2=el('div','iv-m'); mm2.appendChild(el('span','','')); mm2.appendChild(sk); c.appendChild(mm2); return c;
     }
     var mt=el('div','iv-m'), lt=el('span'); lt.innerHTML='В остатки: <b></b>'; lt.querySelector('b').textContent=o.name+' ('+o.u+')'; mt.appendChild(lt);
@@ -1727,14 +1773,15 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       if(!qq){ bad.push(r.name+': '+(P(r.fact)===null?'нет количества':'укажи, сколько '+o.u+' в одной «'+(ivBase(r.unit)||'ед.')+'»')); return; }
       if(!(qq.q>0)){ zero++; return; }
       var lit=o.u==='л';
-      add.push({key:r.key,name:o.name,u:o.u,b:lit?qq.f:null,v:lit?qq.m:null,q:qq.q,doc:IV.meta.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),map:{ut:r.ut,k:r.key,m:qq.m,n:r.name,u:r.unit}});
+      add.push({key:r.key,name:o.name,u:o.u,b:lit?qq.f:null,v:lit?qq.m:null,q:qq.q,doc:IV.meta.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),fp:dxFp(IV.meta),map:{ut:r.ut,k:r.key,m:qq.m,n:r.name,u:r.unit}});
     });
     if(bad.length){ ivShowMsg('Не всё готово — '+bad.slice(0,3).join('; ')+(bad.length>3?' и ещё '+(bad.length-3):'')+'. Выбери позицию или нажми «Не вносить».'); return; }
     if(!add.length){ ivShowMsg('Нечего вносить: по всем позициям количество 0 или они отмечены «Не вносить».'); return; }
     function go(){ add.forEach(function(x){ draft.push(x); }); var n=add.length; var nextDoc=ivQ.shift(); if(nextDoc) ivHide(); else ivClose(); renderDraft(); spShowMsg('Из накладной добавлено позиций: '+n+(zero?' (не пришло: '+zero+')':'')+'. Проверь список и нажми «Сохранить поставку».'); SPSC.scrollTop=0; if(nextDoc){ ivStart(nextDoc); ivShowMsg('Следующая накладная со скринов: № '+nextDoc.num+'. Из предыдущей добавлено позиций: '+n+'.'); } }
-    if(IV.dupe){
+    if(IV.dupe||IV.twin){
       var d=HIP.dialog('<h3>Накладная уже внесена</h3><p></p><button class="main" id="d-ok">Добавить всё равно</button><button id="d-x">Не надо</button>'); rootEl.appendChild(d.el.parentNode);
-      d.el.querySelector('p').textContent='Остатки по ней уже увеличены. Если добавить снова, они задвоятся.'; d.el.querySelector('#d-x').onclick=d.close; d.el.querySelector('#d-ok').onclick=function(){ d.close(); go(); };
+      d.el.querySelector('p').textContent=IV.dupe?'Остатки по ней уже увеличены. Если добавить снова, они задвоятся.':'Приход № '+IV.twin+' с тем же поставщиком, датой и количествами уже внесён. Если это та же поставка, остатки задвоятся.';
+      if(!IV.dupe) d.el.querySelector('h3').textContent='Похоже, уже внесена'; d.el.querySelector('#d-x').onclick=d.close; d.el.querySelector('#d-ok').onclick=function(){ d.close(); go(); };
     } else go();
   }
   // ---------- накладные из DocsInBox (data/deliveries.json, его обновляет GitHub Actions) ----------
@@ -1782,16 +1829,48 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
   function dxInn(s){ var m=/\((\d{10,12})\b/.exec(s||''); return m?m[1]:String(s||'').toLowerCase().replace(/[^a-zа-яё0-9]/g,''); }
   function dxDay(d){ var m=/^(\d\d)\.(\d\d)\.(\d{4})/.exec(d||''), i=m?[m[3],m[2],m[1]]:(/^(\d{4})-(\d\d)-(\d\d)/.exec(d||'')||[]).slice(1); return i.length?Date.UTC(+i[0],i[1]-1,+i[2])/864e5:0; }
   function dxSuffix(a,b){ return a.indexOf(b+'-')===0&&/^\d{1,2}$/.test(a.slice(b.length+1)); }
+  // Та же поставка под ДРУГИМ номером: тот же поставщик и тот же день, те же количества, суммы по строкам и общая сумма.
+  // Названия не сравниваются: в копиях они часто разные. Разные дни не склеиваются: это обычные повторные заказы.
+  function dxNear(a,b){ return a.length===b.length&&a.every(function(v,i){ return Math.abs(v-b[i])<=1; }); }
+  function dxNums(a){ return a.slice().sort(function(m,n){ return m-n; }); }
+  function dxIsSplit(id){ return !!(st&&st.split&&st.split[id]); }
+  function dxSameNum(a,b){ var x=dxCore(a), y=dxCore(b); return x===y||dxSuffix(x,y)||dxSuffix(y,x); }
+  // «отпечаток» поставки: сохраняется в приходе, чтобы узнать её, когда она придёт другим способом (PDF, скрин) или под другим номером
+  function dxSupKey(s){ return String(s||'').toLowerCase().replace(/ё/g,'е').split(/[^0-9a-zа-я]+/).filter(function(w){ return w&&!/^(ооо|ао|оао|зао|пао|ип|тд)$/.test(w); }).sort().join(' '); }
+  function dxFp(p){ var q=[], sum=0; (p.rows||[]).forEach(function(r){ q.push(Math.round((+(r.doc!=null?r.doc:r.fact)||0)*1000)/1000); sum+=+r.sum||0; }); return {s:dxSupKey(p.supplier),d:dxDay(p.date),q:dxNums(q).join('|'),m:Math.round(sum*100)/100}; }
+  function dxFpSame(a,b){ if(!a||!b||!a.s||a.s!==b.s||!a.d||a.d!==b.d||a.q!==b.q) return false; return (a.m>0&&b.m>0)?Math.abs(a.m-b.m)<=2:a.q.indexOf('|')>-1; }
+  function dxTwin(p,ids){
+    if(dxIsSplit(p.id)) return null;
+    var fp=dxFp(p), num=dxNumKey(p.num), mine=ids||[p.id];
+    var hit=((st&&st.supplies)||[]).concat(draft).filter(function(y){ return y.fp&&y.doc&&mine.indexOf(y.doc)<0&&dxNumKey(y.doc)!==num&&!dxIsSplit(y.doc)&&dxFpSame(y.fp,fp); })[0];
+    return hit?String(hit.doc).split('#')[0]:null;
+  }
+  function dxSplitAsk(ids,list){
+    var d=HIP.dialog('<h3>Это разные поставки?</h3><p>Тогда каждую можно принять отдельно, и автоприём тоже примет обе. Отмечай, только если товар правда приехал дважды.</p><p class="err" id="sp-e"></p><button class="main" id="sp-y">Да, разные</button><button id="sp-x">Отмена</button>');
+    var E=d.el; rootEl.appendChild(d.el.parentNode);
+    E.querySelector('#sp-x').onclick=d.close;
+    E.querySelector('#sp-y').onclick=function(){ var b=this; b.disabled=true; dxSetSplit(ids,true,list).then(d.close).catch(function(e){ b.disabled=false; E.querySelector('#sp-e').textContent=(e&&e.message)||'Не получилось сохранить.'; }); };
+  }
+  function dxSetSplit(ids,on,list){ return HIP.update(function(s){ var m=Object.assign({},s.split||{}); ids.forEach(function(id){ if(on) m[id]=1; else delete m[id]; }); s.split=m; return s; }).then(function(res){ st=res; render(); dxRender(list); }); }
   function dxGroups(list){
     var a=(list||[]).filter(function(x){ return x&&x.items&&x.items.length&&/принято/i.test(x.status||''); }).map(function(x){
       var sum=0, q=[]; x.items.forEach(function(i){ sum+=+i.sum||0; q.push(Math.round((+i.qty||0)*1000)/1000); });
-      return {x:x,inn:dxInn(x.supplier),core:dxCore(x.invoiceNumber||x.id),day:dxDay(x.date),sum:sum,q:q.sort(function(m,n){ return m-n; }).join('|'),g:null,warn:[]};
+      var pr=x.items.map(function(i){ return dxNum(i.price)||0; }), ls=x.items.map(function(i){ return dxNum(i.sum!=null?i.sum:i.total)||0; });
+      return {x:x,inn:dxInn(x.supplier),core:dxCore(x.invoiceNumber||x.id),day:dxDay(x.date),sum:sum,q:q.sort(function(m,n){ return m-n; }).join('|'),ls:dxNums(ls),pr:pr.some(function(v){ return v>0; })?dxNums(pr).join('|'):'',bad:/расхожд|частич|отказ/i.test(x.status||''),split:dxIsSplit(dxInv(x).id),g:null,warn:[]};
     });
     a.forEach(function(r){ r.g=[r]; });
     for(var i=0;i<a.length;i++) for(var j=i+1;j<a.length;j++){
       var x=a[i], y=a[j];
-      if(x.inn!==y.inn||Math.abs(x.day-y.day)>3||!(x.core===y.core||dxSuffix(x.core,y.core)||dxSuffix(y.core,x.core))) continue;
-      var eq=x.q===y.q&&((x.sum>0||y.sum>0)?Math.abs(x.sum-y.sum)<=1:x.core===y.core);
+      if(x.inn!==y.inn) continue;
+      var eq;
+      if(x.core===y.core||dxSuffix(x.core,y.core)||dxSuffix(y.core,x.core)){
+        if(Math.abs(x.day-y.day)>3) continue;
+        eq=x.q===y.q&&((x.sum>0||y.sum>0)?Math.abs(x.sum-y.sum)<=1:x.core===y.core);
+      } else {
+        if(!x.day||x.day!==y.day||x.split||y.split) continue;
+        eq=x.q===y.q&&x.sum>0&&Math.abs(x.sum-y.sum)<=2&&dxNear(x.ls,y.ls);
+        if(!eq&&!(x.bad!==y.bad&&x.pr&&x.pr===y.pr)) continue;     // одна «с расхождением», другая полная, цены те же: пусть решит человек
+      }
       if(!eq){ x.warn.push(y.x); y.warn.push(x.x); }
       else if(x.g!==y.g){ var from=y.g; from.forEach(function(r){ x.g.push(r); r.g=x.g; }); }
     }
@@ -1822,13 +1901,15 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
     var keys=grp.m.map(function(x){ return dxNumKey(x.invoiceNumber||x.id); }), sup=(st&&st.supplies)||[];
     var used=function(x){ return x.doc&&(grp.ids.indexOf(x.doc)>-1||keys.indexOf(dxNumKey(x.doc))>-1); };
     if(sup.some(used)||draft.some(used)) return null;                                             // эта поставка (любая копия) уже внесена
+    if(dxTwin(p,grp.ids)) return null;                                                           // похожа на уже внесённую под другим номером
+    var fp=dxFp(p);
     var rows=ivMkRows(p), add=[];
     for(var i=0;i<rows.length;i++){
       var r=rows[i];
       if(r.key){
         if(r.byName) return null;                      // найдено «по названию» — только руками
         var o=ivMap[r.key], qq=ivQty(r); if(!o||!qq) return null;
-        if(qq.q>0){ var lit=o.u==='л'; add.push({key:r.key,name:o.name,q:qq.q,b:lit?qq.f:null,v:lit?qq.m:null,doc:p.id,dn:r.doc,fq:qq.f,cm:r.cm.trim()}); }
+        if(qq.q>0){ var lit=o.u==='л'; add.push({key:r.key,name:o.name,q:qq.q,b:lit?qq.f:null,v:lit?qq.m:null,doc:p.id,dn:r.doc,fq:qq.f,cm:r.cm.trim(),fp:fp}); }
         continue;
       }
       if(r.sug&&r.sug.length) return null;             // есть похожие позиции — решает человек
@@ -1851,7 +1932,7 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
         var now=new Date().toISOString(); done=0; s.supplies=s.supplies||[];
         plans.forEach(function(pl,i){
           if(s.supplies.some(pl.used)) return;
-          pl.add.forEach(function(x,j){ var r={id:'s'+Date.now().toString(36)+'a'+i+'_'+j,t:now,k:x.key,n:x.name,q:x.q,doc:x.doc,dn:x.dn,fq:x.fq,auto:1}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.cm) r.cm=x.cm; s.supplies.push(r); });
+          pl.add.forEach(function(x,j){ var r={id:'s'+Date.now().toString(36)+'a'+i+'_'+j,t:now,k:x.key,n:x.name,q:x.q,doc:x.doc,dn:x.dn,fq:x.fq,auto:1}; if(x.v){ r.b=x.b; r.v=x.v; } if(x.cm) r.cm=x.cm; if(x.fp) r.fp=x.fp; s.supplies.push(r); });
           done++;
         });
         return s;
@@ -1945,6 +2026,9 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       main.sys=main.entered.length>0&&supplies.some(function(s){ return main.entered.indexOf(s.doc)>-1&&s.auto; });
       if(!main.dupe) main.same=supplies.some(function(s){ return s.doc&&g.m.some(function(v){ return dxNumKey(s.doc)===dxNumKey(v.invoiceNumber||v.id); }); });
       main.warn=g.warn.map(function(v){ return String(v.invoiceNumber||v.id); });
+      main.twin=(main.dupe||main.same||main.entered.length)?null:dxTwin(main.p,g.ids);
+      main.ids=g.ids;
+      main.other=g.m.some(function(v){ return !dxSameNum(v.invoiceNumber||v.id,main.p.num); });   // в группе есть другой номер
       one.push(main);
     });
     ok=one;
@@ -1965,7 +2049,11 @@ html[data-vt=swipe]::view-transition-new(root){animation-name:nvInS}
       else if(x.dupe) c.appendChild(el('div','iv-s iv-nm',supplies.some(function(y){ return y.doc===x.p.id; })?'Уже внесена в остатки':'Уже в черновике поставки'));
       else if(x.same) c.appendChild(el('div','iv-s iv-nm','Накладная с таким номером уже вносилась — проверь, что не задваиваешь'));
       if(x.copies.length>1){ var cn=x.copies.filter(function(v,i,a){ return a.indexOf(v)===i; }); c.appendChild(el('div','iv-s iv-nm','Копий накладной: '+x.copies.length+(cn.length>1?' (№ '+cn.join(' и № ')+')':'')+'. В остатки идёт одна.')); }
-      if(x.warn.length&&!x.dupe) c.appendChild(el('div','iv-s iv-nm iv-warn','Есть похожая № '+x.warn.join(', № ')+' с другими цифрами. Сверь и внеси только нужную.'));
+      if(x.warn.length&&!x.dupe) c.appendChild(el('div','iv-s iv-nm iv-warn','Есть похожая № '+x.warn.join(', № ')+'. Сверь и внеси только нужную.'));
+      if(x.twin) c.appendChild(el('div','iv-s iv-nm iv-warn','Похоже, уже внесена под № '+x.twin+'. Проверь, что не задваиваешь.'));
+      var lk=function(t,fn){ var b=el('button','sp-link xp-link',t); b.type='button'; b.addEventListener('click',function(e){ e.stopPropagation(); fn(); }); b.addEventListener('keydown',function(e){ e.stopPropagation(); }); c.appendChild(b); };
+      if(x.other){ c.appendChild(el('div','iv-s iv-nm','Номера разные, а поставщик, дата, количества и сумма совпадают: считаю одной поставкой.')); if(HIP.isAdmin()) lk('Это разные поставки',function(){ dxSplitAsk(x.ids,list); }); }
+      else if(dxIsSplit(x.p.id)){ c.appendChild(el('div','iv-s iv-nm','Отмечена как отдельная поставка.')); if(HIP.isAdmin()) lk('Отменить отметку',function(){ dxSetSplit(list.filter(function(v){ return v&&v.items&&dxInn(v.supplier)===dxInn(x.inv.supplier)&&dxDay(v.date)===dxDay(x.inv.date); }).map(function(v){ return dxInv(v).id; }),false,list); }); }
       if(x.entered.length>1){
         c.appendChild(el('div','iv-s iv-nm iv-warn','Внесена дважды: в остатках обе копии.'));
         var fix=el('button','sp-chip on','Убрать вторую'); fix.type='button';

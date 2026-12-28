@@ -157,7 +157,7 @@
   var cssDone=false;
   function injectCss(){
     if(cssDone) return; cssDone=true; var s=document.createElement('style');
-    s.textContent='.hip-ov{position:fixed;inset:0;z-index:300;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}.hip-sh{width:100%;max-width:520px;box-sizing:border-box;background:var(--bg,#241611);color:var(--ink,#F4ECDF);border-radius:12px 12px 0 0;border-top:1px solid var(--row-line,rgba(232,181,126,.26));padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.45}.hip-sh h3{margin:0;font:700 1.15rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif}.hip-sh p{margin:0;font-size:.86rem;line-height:1.45;color:var(--muted,#C9B4A2);word-break:break-word}.hip-sh label{font-size:.78rem;font-weight:500;color:var(--muted,#C9B4A2);margin-bottom:-4px}.hip-sh input{width:100%;box-sizing:border-box;height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:inherit;font:500 1rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;padding:0 12px;-webkit-appearance:none;appearance:none}.hip-sh input:focus{outline:none;border-color:var(--accent,#C88A4E);box-shadow:0 0 0 2px rgba(200,138,78,.35)}.hip-sh button{height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:var(--ink,#F4ECDF);font:500 .92rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;box-shadow:none}.hip-sh button.main{background:var(--accent,#C88A4E);border-color:transparent;color:var(--bg,#241611);font-weight:600}.hip-sh .err{color:#E58B80;font-size:.82rem}';
+    s.textContent='.hip-ov{position:fixed;inset:0;z-index:300;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}.hip-sh{width:100%;max-width:520px;box-sizing:border-box;background:var(--bg,#241611);color:var(--ink,#F4ECDF);border-radius:12px 12px 0 0;border-top:1px solid var(--row-line,rgba(232,181,126,.26));padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.45}.hip-sh h3{margin:0;font:700 1.15rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif}.hip-sh p{margin:0;font-size:.86rem;line-height:1.45;color:var(--muted,#C9B4A2);word-break:break-word}.hip-sh label{font-size:.78rem;font-weight:500;color:var(--muted,#C9B4A2);margin-bottom:-4px}.hip-sh input{width:100%;box-sizing:border-box;height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:inherit;font:500 1rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;padding:0 12px;-webkit-appearance:none;appearance:none}.hip-sh input:focus{outline:none;border-color:var(--accent,#C88A4E);box-shadow:0 0 0 2px rgba(200,138,78,.35)}.hip-sh button{height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:var(--ink,#F4ECDF);font:500 .92rem ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;box-shadow:none}.hip-sh button.main{background:var(--accent,#C88A4E);border-color:transparent;color:var(--bg,#241611);font-weight:600}.hip-sh .err{color:#E58B80;font-size:.82rem}.hip-sh.xp{max-height:92vh;max-height:92dvh;overflow-y:auto}.hip-sh.xp>*{flex:none}.hip-sh select{width:100%;box-sizing:border-box;height:40px;border-radius:6px;border:1px solid var(--row-line,rgba(232,181,126,.26));background:var(--field,rgba(244,236,223,.07));color:inherit;font:500 1rem -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:0 12px}.hip-sh .xp-u{display:flex;gap:8px}.hip-sh .xp-u button{flex:1}.hip-sh .xp-u button.on{background:var(--accent,#C88A4E);border-color:transparent;color:var(--bg,#241611);font-weight:600}.hip-sh label.xp-c{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:.86rem}.hip-sh .xp-c input{width:20px;height:20px;flex:none;-webkit-appearance:auto;appearance:auto}';
     document.head.appendChild(s);
   }
   // ---------- Google-таблица: график, передача смены, общие банкеты ----------
@@ -213,6 +213,74 @@
       }).catch(function(){ ls(TK,null); mark(); e.textContent='Нет связи с GitHub. Проверь интернет.'; });
     };
   };
+  // ---------- свои позиции бара (то, чего нет в бланке iiko) ----------
+  // Описание лежит в data/state.json → extra, а сама позиция сразу кладётся в остатки, чтобы её видели поставки, продажи и ТТК.
+  function nk(s){ return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"“”„']/g,'').replace(/\s+/g,' ').trim(); }
+  HIP.nameKey=nk;
+  function maxOrder(items){ var m=0; Object.keys(items).forEach(function(k){ if((items[k].o||0)>m) m=items[k].o; }); return m; }
+  // переписать все ссылки на позицию: на другую (to) или убрать совсем (to пустой)
+  HIP.extraRemap=function(st,from,to){
+    var sup=st.supMap||{}; Object.keys(sup).forEach(function(u){ if(sup[u]&&sup[u].k===from){ if(to) sup[u].k=to; else delete sup[u]; } });
+    var sm=st.salesMap||{}; Object.keys(sm).forEach(function(k){ var m=sm[k]; if(!m||!m.c||!m.c.some(function(c){ return c.k===from; })) return;
+      if(to) m.c.forEach(function(c){ if(c.k===from) c.k=to; }); else delete sm[k]; });
+    ['norms','hidden'].forEach(function(f){ var o=st[f]; if(o&&o[from]!==undefined){ if(to&&o[to]===undefined) o[to]=o[from]; delete o[from]; } });
+    if(to){ st.alias=st.alias||{}; st.alias[from]=to; }
+  };
+  // после новой инвенты свои позиции не пропадают; если такая же появилась в бланке — объединяются с ней
+  HIP.extraFix=function(st){
+    var ex=st.extra, b=st.baseline; if(!ex||!b||!b.items) return st;
+    var byName={}, max=maxOrder(b.items); Object.keys(b.items).forEach(function(k){ if(!ex[k]) byName[nk(b.items[k].n)]=k; });
+    Object.keys(ex).forEach(function(c){
+      var d=ex[c], same=byName[nk(d.n)];
+      if(same&&b.items[same].u===d.u){ HIP.extraRemap(st,c,same); delete ex[c]; delete b.items[c]; return; }
+      if(!b.items[c]) b.items[c]={n:d.n,u:d.u,g:d.g,cat:d.cat,o:++max,q:0};
+    });
+    return st;
+  };
+  HIP.extraDel=function(code){
+    return HIP.update(function(st){ HIP.extraRemap(st,code,null); if(st.extra) delete st.extra[code]; if(st.baseline&&st.baseline.items) delete st.baseline.items[code]; return st; });
+  };
+  // o: {name, unit, group, groups:[{g,cat}], items:[{n,g} уже существующие], askQty, askSplit, onDone(code, def, state)}
+  HIP.extraDialog=function(o){
+    if(!HIP.isAdmin()){ HIP.adminDialog(function(){ HIP.extraDialog(o); }); return null; }
+    var units=['л','кг','шт'], unit=units.indexOf(o.unit)>-1?o.unit:'шт';
+    var d=HIP.dialog('<h3>Новая позиция</h3><p>Для того, чего нет в бланке iiko. Появится в остатках и в инвенте бара у всех, поставки её запомнят.</p>'+
+      '<label>Название</label><input class="xp-n" type="text" autocomplete="off" autocapitalize="sentences"/>'+
+      '<label>Единица учёта</label><div class="xp-u">'+units.map(function(u){ return '<button type="button" data-u="'+u+'">'+u+'</button>'; }).join('')+'</div>'+
+      '<label>Раздел</label><select class="xp-g"></select>'+
+      (o.askQty?'<label class="xp-ql">Сколько сейчас (можно оставить пустым)</label><input class="xp-q" type="text" inputmode="decimal" autocomplete="off" placeholder="0"/>':'')+
+      (o.askSplit?'<label class="xp-c"><input class="xp-s" type="checkbox"/> делить по вкусам в инвенте</label>':'')+
+      '<p class="err xp-e"></p><button type="button" class="main xp-ok">Добавить</button><button type="button" class="xp-x">Отмена</button>');
+    var el=d.el; el.classList.add('xp');
+    function $(c){ return el.querySelector(c); }
+    var sel=$('.xp-g'), groups=(o.groups&&o.groups.length)?o.groups:[{g:'ПРОЧЕЕ',cat:'bar'}];
+    groups.forEach(function(g,i){ var op=document.createElement('option'); op.value=i; op.textContent=g.g; if(g.g===o.group) op.selected=true; sel.appendChild(op); });
+    var inp=$('.xp-n'); inp.value=o.name||''; var have=o.items||[], picked=!!o.group;
+    sel.onchange=function(){ picked=true; };
+    function guess(){ if(picked) return; var w=nk(inp.value).split(' ')[0]; if(w.length<3) return;   // раздел — как у похожих по первому слову
+      var hit=have.filter(function(x){ return nk(x.n).split(' ')[0]===w; })[0]; if(hit) groups.forEach(function(g,i){ if(g.g===hit.g) sel.value=i; }); }
+    inp.oninput=guess; guess();
+    function setU(u){ unit=u; Array.prototype.forEach.call(el.querySelectorAll('.xp-u button'),function(b){ b.classList.toggle('on',b.getAttribute('data-u')===u); }); var q=$('.xp-ql'); if(q) q.textContent='Сколько сейчас, '+u+' (можно оставить пустым)'; }
+    Array.prototype.forEach.call(el.querySelectorAll('.xp-u button'),function(b){ b.onclick=function(){ setU(b.getAttribute('data-u')); }; }); setU(unit);
+    $('.xp-x').onclick=d.close;
+    var ok=$('.xp-ok'), err=$('.xp-e'), sure='';
+    ok.onclick=function(){
+      var n=inp.value.replace(/\s+/g,' ').trim().slice(0,120); if(!n){ err.textContent='Впиши название.'; return; }
+      var qt=o.askQty?$('.xp-q').value.trim():'', q=qt===''?0:HIP.parse(qt); if(q===null||q<0){ err.textContent='Не получилось прочитать количество.'; return; }
+      if(have.some(function(x){ return nk(x.n)===nk(n); })&&sure!==nk(n)){ sure=nk(n); err.textContent='Позиция с таким названием уже есть. Нажми «Добавить» ещё раз, если это точно другая.'; return; }
+      var g=groups[+sel.value]||groups[0], def={n:n,u:unit,g:g.g,cat:g.cat,sp:(o.askSplit&&$('.xp-s').checked)?1:0};
+      var code='x'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
+      ok.disabled=true; err.textContent='Сохраняю…';
+      HIP.update(function(st){
+        st.extra=st.extra||{}; st.extra[code]={n:def.n,u:def.u,g:def.g,cat:def.cat,sp:def.sp,t:new Date().toISOString()};
+        var b=st.baseline; if(b&&b.items) b.items[code]={n:def.n,u:def.u,g:def.g,cat:def.cat,o:maxOrder(b.items)+1,q:q};
+        return st;
+      }).then(function(st){ d.close(); if(o.onDone) o.onDone(code,def,st); })
+        .catch(function(e){ ok.disabled=false; err.textContent=(e&&e.message)||'Не получилось сохранить.'; });
+    };
+    return d;
+  };
+
   HIP.bindSig=function(){
     var img=document.querySelector('.sig img, footer img');
     if(img&&!img.__hip){ img.__hip=1; img.style.cursor='pointer'; img.addEventListener('click',function(){ HIP.adminDialog(); }); }
